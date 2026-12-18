@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Template Studio and Content Studio prototype</title>
+<meta name="claude:search" content="Clickable prototype of a content dashboard with an asset library, a template editor and a chat-style creation screen. A person opens a template, binds its layers to product or betting feed fields, then answers a few questions to create a set of story or banner drafts. Light dashboard look with a purple accent and phone-shaped previews. Mock data only.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: mirror the Storyly dashboard. White sidebar, light grey canvas, navy ink, one purple accent.
+   Single light theme by choice, because it mocks an existing product UI. */
+:root{color-scheme:light;--bg:#F6F6F8;--surface:#fff;--ink:#211F45;--muted:#6A6985;--line:#E4E3EA;--brand:#6C47F5;--brand-d:#5636D6;--soft:#EEE9FF;
+--feed:#1D5FBF;--feed-s:#E5EFFC;--ai:#6C47F5;--ai-s:#EEE9FF;--int:#17805A;--int-s:#E2F4EC;--lock:#5B5A6E;--lock-s:#EDEDF1;--camp:#9A5B00;--camp-s:#FCF0D9;
+--f:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1,h2,h3,p{margin:0}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
+.side{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;gap:2px;overflow:auto}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;letter-spacing:-.5px;padding:4px 8px 18px}
+.logo i{width:26px;height:26px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-style:normal;font-size:15px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;border:0;background:none;text-align:left;width:100%;font-weight:500;color:var(--ink)}
+.nav svg{width:18px;height:18px;flex:none}
+.nav.on{background:#EFEEF3;font-weight:600}
+.nav.sub{padding-left:38px;font-size:13px}
+.nav:disabled{cursor:default;opacity:.62}
+.side small{color:var(--muted);padding:12px 10px 4px;font-size:12px}
+.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;font-weight:500}
+.me b{width:30px;height:30px;border-radius:8px;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;background:var(--soft);color:var(--brand-d);white-space:nowrap}
+.chip.feed{background:var(--feed-s);color:var(--feed)}.chip.ai{background:var(--ai-s);color:var(--brand-d)}.chip.int{background:var(--int-s);color:var(--int)}
+.chip.brand,.chip.fixed{background:var(--lock-s);color:var(--lock)}.chip.camp{background:var(--camp-s);color:var(--camp)}.chip.draft{background:#FCF0D9;color:#7A4A00}
+.main{min-width:0;overflow:auto;height:100%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 28px;border-bottom:1px solid var(--line)}
+.top h1{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-weight:600;white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn:hover{border-color:#cfcde0}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.pri:hover{background:var(--brand-d)}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px;border-radius:7px}
+.btn.ghost{border-color:transparent;background:none}
+.btn:disabled{opacity:.5;cursor:default}
+.pad{padding:20px 28px 40px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 28px}
+.tabs button{border:0;background:none;padding:12px 12px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;display:flex;gap:6px;align-items:center}
+.tabs button.on{color:var(--ink);border-color:var(--brand)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.card .thumb{aspect-ratio:3/4;position:relative;overflow:hidden;display:grid;place-items:center}
+.card .meta{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px}
+.card .meta b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta span{color:var(--muted);font-size:12.5px}
+.card .hov{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:flex-end;opacity:0;transition:opacity .15s}
+.card:hover .hov,.card:focus-within .hov{opacity:1}
+.tcard{cursor:pointer;text-align:left;padding:0}
+.tcard .thumb{aspect-ratio:auto;height:300px;background:#EDECF2;padding:14px}
+.newt svg{width:22px;height:22px}
+.newt{border:1.5px dashed #c9c6dc;background:none;min-height:300px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:var(--muted);font-weight:600;border-radius:12px}
+.note{font-size:12.5px;color:var(--muted)}
+.demo{font-size:11.5px;color:var(--muted);padding:8px 10px;border-top:1px solid var(--line);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:500;z-index:50;max-width:90vw}
+.modal{position:fixed;inset:0;background:rgba(20,18,50,.45);display:grid;place-items:center;z-index:40;padding:16px}
+.sheet{background:var(--surface);border-radius:14px;max-width:920px;width:100%;max-height:92%;overflow:auto;padding:20px}
+.sheet h2{font-size:17px;margin-bottom:4px}
+@media (max-width:860px){.app{grid-template-columns:1fr}.side{display:none}.top,.tabs,.pad{padding-left:16px;padding-right:16px}}
+
+/* creatives: sizes in cqw so the same markup scales from thumbnail to preview */
+.crw{container-type:inline-size;position:relative;display:block;width:100%;flex:none}
+.cr{position:absolute;inset:0;overflow:hidden;border-radius:4.5cqw;background:#ddd;color:#fff;font-family:var(--f);line-height:1.2;isolation:isolate}
+.cr.ban{border-radius:2cqw}
+.cr .L{position:absolute}
+.cr [data-l]{cursor:default}
+.ts-canvas .cr [data-l]{cursor:pointer}
+.cr .sel{outline:1cqw solid var(--brand);outline-offset:.6cqw;border-radius:1.5cqw;z-index:5}
+.cr.ban .sel{outline-width:.45cqw;outline-offset:.3cqw}
+.cr .bg{inset:0;z-index:-1}
+.cr .bg.slot{background:repeating-linear-gradient(45deg,#e9e6f7 0 3cqw,#f4f2fb 3cqw 6cqw)!important}
+.cr .tok{font-family:ui-monospace,Menlo,monospace;font-weight:600;letter-spacing:0}
+.cr .ai{left:5cqw;top:5cqw;background:rgba(0,0,0,.72);border-radius:99cqw;padding:1.2cqw 3cqw;font-size:3.1cqw;font-weight:600;display:flex;gap:1.2cqw;align-items:center}
+.cr .logo{right:5cqw;top:5cqw;font-weight:800;font-size:3.8cqw;letter-spacing:.2cqw;padding:1cqw 0}
+.cr.slots{color:var(--ink)}
+.cr.slots .ai,.cr.slots .foot{color:#fff}
+/* e-commerce story */
+.ecom .head{left:6cqw;right:6cqw;top:15cqw;font-size:12cqw;font-weight:800;letter-spacing:-.4cqw;text-transform:uppercase;line-height:.95}
+.ecom .prod{left:14cqw;right:14cqw;top:42cqw;aspect-ratio:1;display:grid;place-items:center}
+.ecom .prod svg{width:100%;height:100%;filter:drop-shadow(0 3cqw 4cqw rgba(0,0,0,.28))}
+.ecom .prod.slot{border:.6cqw dashed #9a94c4;border-radius:4cqw;background:rgba(255,255,255,.6);font-size:4cqw;color:var(--ink)}
+.ecom .badge{right:8cqw;top:40cqw;width:21cqw;height:21cqw;border-radius:50%;background:#E5322D;display:grid;place-items:center;font-weight:800;font-size:6cqw;transform:rotate(8deg);color:#fff}
+.ecom .badge.tokb{font-size:2.6cqw;transform:none}
+.ecom .panel{left:5cqw;right:5cqw;bottom:6cqw;background:rgba(255,255,255,.96);color:#1b1a2e;border-radius:var(--rad,4cqw);padding:5cqw;display:flex;flex-direction:column;gap:2.6cqw;position:absolute}
+.ecom .panel .L{position:static}
+.ecom .title{font-size:5.2cqw;font-weight:700;overflow-wrap:anywhere}
+.ecom .price{display:flex;gap:2.5cqw;align-items:baseline;font-size:6.4cqw;font-weight:800}
+.ecom .price s{font-size:4.2cqw;font-weight:500;color:#77768a}
+.ecom .cd{font-size:3.5cqw;font-weight:600;color:#4b4a61;display:flex;gap:1.5cqw;align-items:center}
+.ecom .cd b{background:#1b1a2e;color:#fff;border-radius:1.2cqw;padding:.8cqw 1.8cqw;font-variant-numeric:tabular-nums}
+.ecom .cta{background:var(--bc,#111);color:#fff;text-align:center;border-radius:var(--rad2,2.5cqw);padding:3.4cqw;font-weight:700;font-size:4.4cqw}
+.xl{left:6cqw;right:6cqw;display:flex;flex-direction:column;gap:2cqw;top:52cqw;align-items:flex-start}
+.xl span{position:static!important;background:rgba(255,255,255,.92);color:#1b1a2e;border-radius:2cqw;padding:2cqw 3.5cqw;font-size:4cqw;font-weight:600}
+/* betting */
+.bet{color:#fff}
+.bet.slots{color:#fff}
+.bet .bg.slot{background:repeating-linear-gradient(45deg,#232a47 0 3cqw,#2b3357 3cqw 6cqw)!important}
+.bet .league{left:6cqw;right:6cqw;top:17cqw;text-align:center;font-size:3.6cqw;font-weight:600;letter-spacing:.3cqw;text-transform:uppercase;opacity:.9}
+.bet .head{left:6cqw;right:6cqw;top:24cqw;text-align:center;font-size:10.5cqw;font-weight:800;text-transform:uppercase;letter-spacing:-.3cqw;line-height:.95}
+.bet .teams{left:5cqw;right:5cqw;top:62cqw;display:grid;grid-template-columns:1fr auto 1fr;gap:2cqw;align-items:start;text-align:center}
+.bet .tm{display:flex;flex-direction:column;align-items:center;gap:2.5cqw;font-weight:700;font-size:4.6cqw}
+.bet .bdg{width:22cqw;height:22cqw;border-radius:50%;display:grid;place-items:center;font-size:7cqw;font-weight:800;border:1cqw solid rgba(255,255,255,.85);box-shadow:0 2cqw 5cqw rgba(0,0,0,.35)}
+.bet .vs{font-size:4cqw;font-weight:700;opacity:.8;padding-top:9cqw}
+.bet .ko{left:6cqw;right:6cqw;top:108cqw;text-align:center;font-size:4.2cqw;font-weight:600}
+.bet .ko span{background:rgba(255,255,255,.14);border-radius:99cqw;padding:1.6cqw 4cqw;display:inline-block}
+.bet .odds{left:5cqw;right:5cqw;top:124cqw;display:grid;grid-template-columns:repeat(3,1fr);gap:2.2cqw}
+.bet .od{background:#fff;color:#14132b;border-radius:var(--rad2,2.5cqw);padding:2.6cqw 1cqw;text-align:center;display:flex;flex-direction:column;gap:.6cqw;position:relative}
+.bet .od small{font-size:3cqw;font-weight:600;color:#5b5a6e}.bet .od b{font-size:5.6cqw;font-variant-numeric:tabular-nums}
+.bet .od em{position:absolute;top:-2cqw;right:-1cqw;background:#F5B301;color:#201a00;font-style:normal;font-size:2.4cqw;font-weight:800;border-radius:99cqw;padding:.5cqw 1.6cqw}
+.bet .poll{left:5cqw;right:5cqw;top:150cqw;background:rgba(255,255,255,.12);border-radius:3cqw;padding:3.2cqw;display:flex;flex-direction:column;gap:2.2cqw;text-align:center;font-size:3.8cqw;font-weight:700}
+.bet .poll div{display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
+.bet .poll span{background:rgba(255,255,255,.92);color:#14132b;border-radius:2cqw;padding:2.2cqw;font-size:3.5cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bet .foot{left:0;right:0;bottom:0;background:rgba(0,0,0,.6);text-align:center;font-size:2.8cqw;padding:2cqw;font-weight:500;display:flex;gap:1.5cqw;justify-content:center;align-items:center}
+.bet .foot b{border:.4cqw solid #fff;border-radius:50%;width:5.4cqw;height:5.4cqw;display:grid;place-items:center;font-size:2.2cqw}
+/* betting banner */
+.bet.ban .ai{left:2.2cqw;top:2.2cqw;font-size:1.5cqw;padding:.6cqw 1.5cqw}
+.bet.ban .logo{right:2.5cqw;top:2.2cqw;font-size:1.9cqw}
+.bet.ban .league{left:4cqw;right:auto;top:10cqw;text-align:left;font-size:1.7cqw}
+.bet.ban .head{left:4cqw;right:52cqw;top:14cqw;text-align:left;font-size:5.2cqw}
+.bet.ban .ko{left:4cqw;right:auto;top:auto;bottom:8.5cqw;text-align:left;font-size:1.9cqw}
+.bet.ban .teams{left:50cqw;right:4cqw;top:8cqw}
+.bet.ban .tm{font-size:2.1cqw;gap:1.2cqw}
+.bet.ban .bdg{width:10.5cqw;height:10.5cqw;font-size:3.4cqw;border-width:.5cqw}
+.bet.ban .vs{font-size:2cqw;padding-top:4.2cqw}
+.bet.ban .odds{left:50cqw;right:4cqw;top:auto;bottom:7.5cqw;gap:1.2cqw}
+.bet.ban .od{padding:1.2cqw .5cqw}.bet.ban .od small{font-size:1.4cqw}.bet.ban .od b{font-size:2.6cqw}.bet.ban .od em{font-size:1.2cqw;top:-1cqw}
+.bet.ban .foot{font-size:1.3cqw;padding:.9cqw}.bet.ban .foot b{width:2.6cqw;height:2.6cqw;font-size:1.1cqw;border-width:.2cqw}
+.bet.ban .poll{display:none}
+</style>
+<style>
+/* Template Studio */
+.full{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+.fbar{height:58px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px}
+.fbar .ttl{display:flex;align-items:center;gap:8px;font-weight:600;margin:0 auto 0 4px;min-width:0}
+.fbar .ttl span{color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .x{border:0;background:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center}
+.fbar .x svg{width:18px;height:18px}
+.ts{flex:1;min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr) 320px}
+.ts>aside{background:var(--surface);overflow:auto;padding:14px}
+.ts>aside:first-child{border-right:1px solid var(--line)}.ts>aside:last-child{border-left:1px solid var(--line)}
+.sec{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.sec:first-child{margin-top:0}
+.lay{display:flex;align-items:center;gap:8px;width:100%;border:1px solid transparent;background:none;border-radius:8px;padding:7px 8px;text-align:left}
+.lay:hover{background:#F4F3F8}.lay.on{border-color:var(--brand);background:var(--soft)}
+.lay b{font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lay svg{width:15px;height:15px;color:var(--muted);flex:none}
+.blk{display:flex;gap:10px;align-items:center;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 10px;margin-bottom:8px;text-align:left}
+.blk i{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;flex:none}
+.blk i svg{width:16px;height:16px}
+.blk b{display:block;font-weight:600;font-size:13px}.blk span{font-size:12px;color:var(--muted)}
+.ts-mid{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ts-tools{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px}
+.seg{display:inline-flex;background:#EAE9F0;border-radius:9px;padding:3px}
+.seg button{border:0;background:none;border-radius:7px;padding:6px 12px;font-weight:600;color:var(--muted);font-size:13px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.step{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.step button{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--surface)}
+.ts-canvas{flex:1;min-height:0;display:grid;place-items:center;padding:8px 20px 24px;overflow:auto}
+.ts-canvas .cr{box-shadow:0 10px 40px rgba(30,25,80,.16)}
+.fbar .ttl svg{width:18px;height:18px;flex:none}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fld label,.fld .lab{font-size:12px;font-weight:600;color:var(--muted)}
+.fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);width:100%}
+.fld textarea{resize:vertical;min-height:70px}
+.ratios{display:flex;gap:6px;flex-wrap:wrap}
+.ratios button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-weight:600;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.ratios button small{font-size:10px;font-weight:600;color:var(--int)}
+.ratios button.on{border-color:var(--brand);background:var(--soft)}
+.hint{font-size:12px;color:var(--muted);background:#F4F3F8;border-radius:8px;padding:8px 10px;margin-bottom:12px}
+.kit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.kit i{width:18px;height:18px;border-radius:5px;display:inline-block;border:1px solid var(--line)}
+.ilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.ilist button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;text-align:left;font-weight:600}
+.ilist button span{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+@media (max-width:980px){.ts{grid-template-columns:1fr;overflow:auto}.ts>aside{border:0!important;border-top:1px solid var(--line)!important}.ts-canvas{min-height:520px}}
+</style>
+<style>
+/* Content Studio and results */
+.cs{flex:1;min-height:0;display:grid;grid-template-columns:440px minmax(0,1fr)}
+.chat{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface);border-right:1px solid var(--line)}
+.msgs{flex:1;overflow:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.m{width:100%;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.m.u{align-items:flex-end}
+.bub{padding:10px 14px;border-radius:14px;max-width:92%;background:#F3F2F7}
+.m.u .bub{background:var(--brand);color:#fff}
+.qchips{display:flex;gap:8px;flex-wrap:wrap}
+.qchips button{border:1px solid #cfc6fb;background:var(--surface);color:var(--brand-d);border-radius:999px;padding:7px 13px;font-weight:600;text-align:left}
+.qchips button:hover:not(:disabled){background:var(--soft)}
+.qchips button:disabled{color:var(--muted);border-color:var(--line);cursor:default}
+.qchips button.pri,.qchips button.pri:hover:not(:disabled){background:var(--brand);color:#fff;border-color:var(--brand)}
+.composer{padding:6px 16px 16px}
+.composer .cbox{display:flex;gap:8px;align-items:flex-end;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px}
+.composer textarea{flex:1;border:0;resize:none;outline:none;background:none;min-height:24px;max-height:120px;padding:6px 0}
+.composer .cbox:focus-within{border-color:var(--brand)}
+.stage{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow:auto;padding:14px 20px 12px}
+.facts{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.fact{border:1px dashed #cfcde0;border-radius:8px;padding:4px 8px;font-size:12px;color:#a3a2b5;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fact i{font-style:normal;color:var(--muted);margin-right:6px;font-weight:600}
+.fact.on{border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600}
+.fact.new{border-color:var(--brand);background:var(--soft)}
+.lnk{border:0;background:none;color:var(--brand-d);font-weight:700;padding:0 0 0 4px;font-size:12px}
+.big{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:6px 0}
+.big .crw{box-shadow:0 10px 40px rgba(30,25,80,.16)}
+.flash{animation:fl 1.1s ease-out;border-radius:14px}
+@keyframes fl{0%{box-shadow:0 0 0 0 rgba(108,71,245,.75)}100%{box-shadow:0 0 0 22px rgba(108,71,245,0)}}
+.cap{text-align:center;font-size:13px;color:var(--muted);max-width:560px;overflow-wrap:anywhere;line-height:1.6}
+.cap b{color:var(--ink);font-weight:600}
+.upd{display:inline-block;background:var(--soft);color:var(--brand-d);border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700;margin-right:4px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;flex:none}
+.th{border:2px solid transparent;border-radius:9px;padding:2px;background:none;flex:none;width:52px}
+.th.ban{width:128px}
+.th.on{border-color:var(--brand)}
+.th.wait{opacity:.22}
+.th.busy{animation:bz .5s infinite alternate}
+@keyframes bz{from{opacity:.3}to{opacity:1}}
+.st-empty{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.st-empty>b{font-size:16px}
+.st-tpls{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.st-tpls button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center;font-weight:600;width:150px}
+.st-tpls button:hover{border-color:var(--brand)}
+.bar{height:8px;border-radius:99px;background:#E7E5F2;overflow:hidden;width:260px;max-width:100%;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .15s}
+.res{flex:1;overflow:auto;padding:20px 28px 40px}
+.rmeta{display:flex;gap:8px 20px;flex-wrap:wrap;margin:6px 0 14px;font-size:13px;color:var(--muted)}
+.rmeta b{color:var(--ink);font-weight:600}
+.banner-note{background:var(--int-s);color:#0f5b40;border-radius:10px;padding:10px 14px;margin-bottom:18px;font-size:13px}
+.rgrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.rgrid.ban{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.rc{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.rc>span>b{font-weight:600;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .crw{box-shadow:0 4px 16px rgba(30,25,80,.12);border-radius:10px}
+.rc:hover .crw{box-shadow:0 6px 22px rgba(108,71,245,.35)}
+.det{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
+.det table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 14px}
+.det td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.det td:first-child{color:var(--muted);padding-right:12px;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:12px 0}
+.pick label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
+.pick label:has(input:checked){border-color:var(--brand);background:var(--soft)}
+.pick i{width:30px;height:30px;border-radius:7px;flex:none;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;color:#fff}
+.pick i svg{width:22px;height:22px}
+.pick span{min-width:0}.pick b{display:block;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pick small{color:var(--muted)}
+@media (max-width:1100px){.cs{grid-template-columns:minmax(270px,44%) minmax(0,1fr)}.stage{padding:12px}}
+@media (max-width:640px){.cs{grid-template-columns:minmax(0,1fr);grid-template-rows:44vh minmax(0,1fr)}.stage{order:-1;border-bottom:1px solid var(--line)}.chat{border-right:0}}
+@media (max-width:980px){.det{grid-template-columns:1fr}}
+</style>
+<style>
+/* more templates: UGC style, Hot deals, Shop the look, Boosted odds */
+.cr .ai{color:#fff}
+.ecom .head,.look .head,.cr .logo{text-shadow:0 .3cqw 1.6cqw rgba(0,0,0,.35)}
+.cr.slots .head,.cr.slots .logo,.ugc .logo{text-shadow:none}
+.tag{display:inline-flex;align-items:center;gap:1.6cqw;background:rgba(255,255,255,.96);color:#1b1a2e;border-radius:99cqw;padding:1.6cqw 3cqw;font-size:3.3cqw;font-weight:600;white-space:nowrap;box-shadow:0 1cqw 3cqw rgba(0,0,0,.2)}
+.tag i{width:2.2cqw;height:2.2cqw;border-radius:50%;background:var(--bc,#111);flex:none}
+.ugc{color:#1b1a2e}
+.ugc .bg0{inset:0;z-index:-1;background:linear-gradient(170deg,#f1ebe1,#dfd3c1)}
+.ugc .pola{left:8cqw;right:8cqw;top:30cqw;background:#fff;padding:3.5cqw 3.5cqw 4cqw;transform:rotate(-2.5deg);box-shadow:0 3cqw 8cqw rgba(0,0,0,.22);display:flex;flex-direction:column;gap:3cqw}
+.ugc .ph{position:relative;aspect-ratio:4/5;display:grid;place-items:center;overflow:hidden;font-size:3.4cqw}
+.ugc .ph svg{width:78%;transform:rotate(4deg);filter:drop-shadow(0 2cqw 3cqw rgba(0,0,0,.25))}
+.ugc .ph.slot{background:repeating-linear-gradient(45deg,#e9e6f7 0 3cqw,#f4f2fb 3cqw 6cqw)!important}
+.ugc .ph .tag{position:absolute;left:5cqw;bottom:6cqw}
+.ugc .capt{font-family:"Caveat",cursive;font-size:8.5cqw;font-weight:700;line-height:1;text-align:center;padding-bottom:1cqw}
+.ugc .slider{left:8cqw;right:8cqw;bottom:18cqw;background:#fff;border-radius:4cqw;padding:3.5cqw 4cqw 5cqw;font-size:4cqw;font-weight:700;display:flex;flex-direction:column;gap:4cqw;box-shadow:0 1.5cqw 5cqw rgba(0,0,0,.12)}
+.ugc .slider div{height:2.4cqw;border-radius:99cqw;background:linear-gradient(90deg,var(--bc) 68%,#e6e3ee 68%);position:relative}
+.ugc .slider div svg{position:absolute;left:68%;top:50%;width:8cqw;height:8cqw;transform:translate(-50%,-50%);color:#E5322D}
+.ugc .cta2,.look .cta{left:8cqw;right:8cqw;bottom:6cqw;position:absolute;background:var(--bc);color:#fff;text-align:center;border-radius:var(--rad2,2.5cqw);padding:3.3cqw;font-weight:700;font-size:4.3cqw}
+.deals .head{top:14cqw;font-size:14cqw;font-style:italic}
+.deals .off{left:6cqw;top:33cqw;font-size:27cqw;font-weight:800;letter-spacing:-1cqw;color:#FFE600;transform:rotate(-5deg);text-shadow:0 .6cqw 0 rgba(0,0,0,.25);line-height:1}
+.deals.slots .off{font-size:6cqw;color:var(--ink);transform:none;text-shadow:none;letter-spacing:0;top:40cqw}
+.deals .prod{left:26cqw;right:2cqw;top:58cqw}
+.deals .promo{border:.5cqw dashed #b9b6cc;border-radius:2cqw;padding:2cqw 3cqw;font-size:3.6cqw;display:flex;justify-content:space-between;color:#4b4a61}
+.deals .promo b{color:#1b1a2e;letter-spacing:.3cqw}
+.deals .cta{background:#111}
+.look .head{left:6cqw;right:6cqw;top:15cqw;font-size:10.5cqw;font-weight:800;letter-spacing:-.3cqw;line-height:1}
+.look .pc{display:flex;flex-direction:column;align-items:flex-start;gap:1cqw}
+.look .pc svg,.look .pc .sb{width:100%;aspect-ratio:1}
+.look .pc svg{filter:drop-shadow(0 2.5cqw 3.5cqw rgba(0,0,0,.3))}
+.look .pc0{left:6cqw;top:33cqw;width:54cqw}
+.look .pc1{right:5cqw;top:82cqw;width:50cqw;align-items:flex-end}
+.look .pc2{left:8cqw;top:136cqw;width:44cqw}
+.look .sb{border:.6cqw dashed #9a94c4;border-radius:4cqw;background:rgba(255,255,255,.6);display:grid;place-items:center;font-size:3.2cqw;color:var(--ink)}
+.boost .teams{top:50cqw}
+.boost .bdg{width:18cqw;height:18cqw;font-size:5.6cqw}
+.boost .vs{padding-top:7cqw}
+.boost .match{display:none}
+.boost .pick{left:6cqw;right:6cqw;top:96cqw;background:#fff;color:#14132b;border-radius:3.5cqw;padding:4.5cqw 4cqw;text-align:center;display:flex;flex-direction:column;gap:2cqw;align-items:center}
+.boost .pick small{font-size:3.8cqw;font-weight:700}
+.boost .pick div{display:flex;align-items:center;gap:4cqw;font-variant-numeric:tabular-nums}
+.boost .pick s{font-size:7cqw;color:#8a899c;font-weight:600}
+.boost .pick b{font-size:13cqw;font-weight:800;line-height:1}
+.boost .pick em{font-style:normal;background:#F5B301;color:#201a00;font-size:2.8cqw;font-weight:800;border-radius:99cqw;padding:.8cqw 2.4cqw}
+.boost .ko{top:142cqw}
+.boost .bcta{left:6cqw;right:6cqw;top:158cqw;background:#F5B301;color:#201a00;text-align:center;border-radius:var(--rad2,2.5cqw);padding:3.6cqw;font-weight:800;font-size:4.6cqw}
+.boost.ban .teams{display:none}
+.boost.ban .match{display:block;left:4cqw;right:50cqw;top:27cqw;font-size:2.3cqw;font-weight:700}
+.boost.ban .pick{left:54cqw;right:4cqw;top:8cqw;padding:2cqw;gap:.8cqw;border-radius:1.6cqw}
+.boost.ban .pick small{font-size:1.7cqw}.boost.ban .pick s{font-size:3cqw}.boost.ban .pick b{font-size:6cqw}.boost.ban .pick em{font-size:1.3cqw;padding:.3cqw 1.2cqw}
+.boost.ban .pick div{gap:2cqw}
+.boost.ban .bcta{left:54cqw;right:4cqw;top:auto;bottom:7.5cqw;padding:1.6cqw;font-size:2.1cqw}
+.boost.ban .ko{top:auto}
+.vhead0{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.vhead0 .btn svg{width:14px;height:14px}
+.vsec{margin-bottom:30px}
+.vhead{font-size:15px;font-weight:700;margin:0 0 12px;display:flex;align-items:baseline;gap:10px;color:var(--ink)}
+.vhead span{font-size:12.5px;font-weight:500;color:var(--muted)}
+.vhead.sm{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);justify-content:center;margin:18px 0 0}
+.st-tpls button{width:132px;font-size:12.5px}
+.cr .vid{left:33cqw;top:5cqw;background:rgba(0,0,0,.72);color:#fff;border-radius:99cqw;padding:1.2cqw 2.6cqw;font-size:3.1cqw;font-weight:600;display:flex;gap:1.2cqw;align-items:center;text-shadow:none}
+.cr .vid svg{width:2.4cqw;height:2.4cqw}
+.bet.ban .vid{left:16.5cqw;top:2.2cqw;font-size:1.5cqw;padding:.6cqw 1.5cqw}.bet.ban .vid svg{width:1.2cqw;height:1.2cqw}
+.fig .prod::before{content:'';position:absolute;left:50%;top:-9%;width:19%;aspect-ratio:1;border-radius:50%;background:#c9a388;transform:translateX(-50%);box-shadow:0 1.5cqw 3cqw rgba(0,0,0,.25)}
+.fx-ugc .prod svg{transform:rotate(-5deg)}
+.fx-crest .bdg{position:relative;transform:scale(1.14);border-color:#ecdcA8;box-shadow:0 1.2cqw 0 #6b5a22,0 4cqw 6cqw rgba(0,0,0,.55);text-shadow:0 .5cqw .6cqw rgba(0,0,0,.5)}
+.fx-crest .bdg::after{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(140deg,rgba(255,255,255,.6),rgba(255,255,255,0) 42%,rgba(0,0,0,.4))}
+.fx-vidbg .bg{overflow:hidden}
+.fx-vidbg .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%)}
+@keyframes fxFloat{0%,100%{transform:scale(1) translateY(0) rotate(0)}50%{transform:scale(1.09) translateY(-3%) rotate(2deg)}}
+@keyframes fxSpin{0%{transform:perspective(120cqw) rotateY(0)}100%{transform:perspective(120cqw) rotateY(360deg)}}
+@keyframes fxWalk{0%,100%{transform:scale(.95) translateY(0)}25%{transform:scale(1) translateY(-1.5%)}50%{transform:scale(1.06) translateY(0)}75%{transform:scale(1.02) translateY(-1.5%)}}
+@keyframes fxInL{0%{transform:translateX(-110%) scale(.6);opacity:0}16%{transform:translateX(8%) scale(1.08);opacity:1}22%,100%{transform:none;opacity:1}}
+@keyframes fxInR{0%{transform:translateX(110%) scale(.6);opacity:0}16%{transform:translateX(-8%) scale(1.08);opacity:1}22%,100%{transform:none;opacity:1}}
+@keyframes fxZoom{0%{transform:scale(1)}70%,100%{transform:scale(1.28)}}
+@keyframes fxSweep{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@media (prefers-reduced-motion:no-preference){
+:is(.big,.det) .fx-anim :is(.prod,.ph svg,.pc svg,.gth){animation:fxFloat 5s ease-in-out infinite}
+:is(.big,.det) .fx-zoom :is(.prod,.ph svg,.pc svg,.gth){animation:fxZoom 5s ease-in-out infinite}
+:is(.big,.det) :is(.fx-anim,.fx-zoom) .fit-crop .bg svg{animation:fxZoom 6s ease-in-out infinite alternate}
+:is(.big,.det) .fx-spin :is(.prod,.ph svg,.pc svg){animation:fxSpin 5s linear infinite}
+:is(.big,.det) .fx-model :is(.prod,.ph svg,.pc svg){animation:fxWalk 3.2s ease-in-out infinite}
+:is(.big,.det) .fx-badge .tm:first-child .bdg{animation:fxInL 4s ease-out infinite}
+:is(.big,.det) .fx-badge .tm:last-child .bdg{animation:fxInR 4s ease-out infinite}
+:is(.big,.det) .fx-vidbg .bg::after{animation:fxSweep 3.6s linear infinite}}
+.big{position:relative}
+.srcc{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;max-width:100%;text-align:left}
+.srcc .sth{display:flex;gap:4px;flex:none}
+.srcc .sth svg{width:38px;height:38px;background:#EDECF2;border-radius:8px;padding:4px}
+.srcc .sth i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:11px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.srcc .stx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.srcc .stx i{font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.srcc .stx b{font-weight:600;color:var(--ink)}.srcc .stx b.mut{color:var(--muted);font-weight:500}
+.srcc .stx small{font-size:11.5px;color:var(--muted)}.srcc .stx small.pr{color:var(--ink);font-style:italic}
+.srcc .sar{color:var(--muted);font-size:15px;flex:none}
+.srcc.float{position:absolute;left:0;top:6px;width:206px;flex-direction:column;align-items:flex-start;padding:12px}
+.srcc.float .sth svg{width:46px;height:46px}
+.game .head{top:22cqw;font-size:9.5cqw}
+.game .gth{left:17cqw;right:17cqw;top:48cqw;aspect-ratio:1;border-radius:6cqw;overflow:hidden;box-shadow:0 4cqw 10cqw rgba(0,0,0,.5),0 0 0 .7cqw rgba(255,255,255,.25);display:grid;place-items:center;font-size:3.4cqw}
+.game .gth svg,.game .bg svg{width:100%;height:100%;display:block}
+.game .gth.slot{background:repeating-linear-gradient(45deg,#e9e6f7 0 3cqw,#f4f2fb 3cqw 6cqw);color:var(--ink)}
+.game .ginfo{left:6cqw;right:6cqw;top:121cqw;display:flex;flex-direction:column;align-items:center;gap:1.6cqw;text-align:center}
+.game .ginfo b{font-size:7cqw;font-weight:800;line-height:1.05}
+.game .ginfo span{font-size:3.5cqw;opacity:.8}
+.game .ginfo em{font-style:normal;background:#F5B301;color:#201a00;font-weight:800;font-size:3.6cqw;border-radius:99cqw;padding:1.2cqw 3.4cqw;margin-top:1cqw}
+.game .bcta{left:6cqw;right:6cqw;top:160cqw;background:#fff;color:#14132b;text-align:center;border-radius:var(--rad2,2.5cqw);padding:3.6cqw;font-weight:800;font-size:4.6cqw}
+.game:is(.fit-extend,.fit-crop):not(.slots) .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 48%,rgba(0,0,0,.82) 72%)}
+.game.fit-extend:not(.slots) .gth{box-shadow:none;border-radius:0;overflow:visible}
+.game.ban:is(.fit-extend,.fit-crop):not(.slots) .bg::after{background:linear-gradient(90deg,rgba(0,0,0,.1) 25%,rgba(0,0,0,.8) 60%)}
+.game.slots:is(.fit-extend,.fit-crop) .gth{inset:0;aspect-ratio:auto;width:auto;border-radius:0;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1cqw;padding-top:62cqw;text-align:center}
+.game.slots:is(.fit-extend,.fit-crop) .gth small{display:block;font-size:3cqw;opacity:.7;margin-top:1cqw}
+.game.ban.slots:is(.fit-extend,.fit-crop) .gth{padding-top:30cqw;align-items:flex-start;padding-left:4cqw;font-size:1.8cqw}
+.game.slots:is(.fit-extend,.fit-crop) :is(.head,.ginfo,.logo){color:var(--ink)}
+.game.ban .head{left:42cqw;right:4cqw;top:11cqw;font-size:4.4cqw;text-align:left}
+.game.ban .gth{left:4cqw;right:auto;top:9cqw;width:32cqw;border-radius:2.5cqw}
+.game.ban .ginfo{left:42cqw;right:4cqw;top:22cqw;align-items:flex-start;text-align:left;gap:.8cqw}
+.game.ban .ginfo b{font-size:3.4cqw}.game.ban .ginfo span{font-size:1.8cqw}.game.ban .ginfo em{font-size:1.8cqw;padding:.5cqw 1.6cqw}
+.game.ban .bcta{left:42cqw;right:4cqw;top:auto;bottom:8cqw;padding:1.6cqw;font-size:2.1cqw}
+.srcc .sth svg.gart{padding:0}
+.pick label i svg.gart{width:100%;height:100%;border-radius:6px}
+.srcc:not(.float) .stx small.pr{display:none}
+@media (max-width:1100px){.srcc:not(.float){padding:6px 10px;gap:8px}.srcc:not(.float) .stx small+small{display:none}.srcc:not(.float) .sth svg{width:30px;height:30px}}
+.srcc .stx small.ownl{color:var(--brand);font-weight:600}
+.plist{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;margin:12px 0;padding-right:4px}
+.prow{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(120px,190px);gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.prow.own{border-color:var(--brand);background:#faf9ff}
+.prow .pth{grid-row:span 2;width:40px;height:40px;border-radius:8px;background:#EDECF2;display:grid;place-items:center;overflow:hidden;font-style:normal;color:#fff;font-weight:800;font-size:11px}
+.prow .pth svg{width:100%;height:100%}
+.prow b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow select,.prow input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--ink);min-width:0;width:100%}
+.prow input{grid-column:2/4}.prow input:disabled{background:#f3f2f7;color:var(--muted)}
+.prow small{grid-column:2/4;font-size:11.5px;color:var(--muted)}
+@media (max-width:640px){.prow{grid-template-columns:40px minmax(0,1fr)}.prow select{grid-column:2}.prow input,.prow small{grid-column:1/3}}
+.fact{display:inline-flex;align-items:baseline;gap:0}.fact>span{overflow:hidden;text-overflow:ellipsis;min-width:0}.fact>i,.fact>.lnk{flex:none}.fact>.lnk{margin-left:6px}
+.pk{flex:1;overflow:auto;padding:24px 28px 40px}
+.pk h2{font-size:20px;margin:0 0 4px}
+.pknone{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px dashed #c9c6dc;background:var(--surface);border-radius:12px;padding:14px 16px;margin:16px 0 26px;font:inherit;color:var(--ink);cursor:pointer}
+.pknone:hover,.pk .tcard:hover{border-color:var(--brand)}
+.pknone>svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.pknone span{display:flex;flex-direction:column;gap:2px;min-width:0}.pknone b{font-size:14px;font-weight:600}.pknone small{font-size:12.5px;color:var(--muted)}
+.pknone em{margin-left:auto;font-style:normal;color:var(--brand);font-weight:600;white-space:nowrap}
+.pk .tcard .thumb{height:260px}
+.auto{color:#fff}
+.auto .head{left:6cqw;right:6cqw;top:22cqw;text-align:center;font-size:9.5cqw;font-weight:800;letter-spacing:-.3cqw;line-height:1;text-shadow:0 .3cqw 1.6cqw rgba(0,0,0,.35)}
+.auto .prod{left:14cqw;right:14cqw;top:44cqw;aspect-ratio:1;display:grid;place-items:center}
+.auto .prod svg{width:100%;height:100%;filter:drop-shadow(0 3cqw 4cqw rgba(0,0,0,.28))}
+.auto .gth{left:17cqw;right:17cqw;top:46cqw;aspect-ratio:1;border-radius:6cqw;overflow:hidden;box-shadow:0 4cqw 10cqw rgba(0,0,0,.5),0 0 0 .7cqw rgba(255,255,255,.25)}
+.auto .gth svg{width:100%;height:100%;display:block}
+.auto .teams{top:60cqw}
+.auto.a-clothes .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 52%,rgba(0,0,0,.62) 74%)}
+.auto .atitle{left:6cqw;right:6cqw;top:124cqw;text-align:center;font-size:6.4cqw;font-weight:800;line-height:1.08;text-shadow:0 .3cqw 1.6cqw rgba(0,0,0,.4)}
+.auto .asub{left:6cqw;right:6cqw;top:141cqw;text-align:center;font-size:4cqw;opacity:.9}
+.auto .acta{left:6cqw;right:6cqw;top:160cqw;background:#fff;color:#14132b;text-align:center;border-radius:var(--rad2,2.5cqw);padding:3.6cqw;font-weight:800;font-size:4.6cqw}
+.auto.ban .head{left:4cqw;right:50cqw;top:13cqw;text-align:left;font-size:4.8cqw}
+.auto.ban .atitle{left:4cqw;right:50cqw;top:24cqw;text-align:left;font-size:2.8cqw}
+.auto.ban .asub{left:4cqw;right:50cqw;top:33cqw;text-align:left;font-size:2cqw}
+.auto.ban .acta{left:4cqw;right:auto;width:36cqw;top:auto;bottom:9cqw;padding:1.6cqw;font-size:2.1cqw}
+.auto.ban .prod{left:auto;right:9cqw;top:7cqw;width:36cqw}
+.auto.ban .gth{left:auto;right:9cqw;top:9cqw;width:30cqw;border-radius:2.5cqw}
+.auto.ban .teams{top:16cqw}
+.auto.a-clothes.ban .ai{left:2.2cqw;top:2.2cqw;font-size:1.5cqw;padding:.6cqw 1.5cqw}.auto.a-clothes.ban .logo{right:2.5cqw;top:2.2cqw;font-size:1.9cqw}
+.auto.a-clothes.ban .vid{left:16.5cqw;top:2.2cqw;font-size:1.5cqw;padding:.6cqw 1.5cqw}.auto.a-clothes.ban .vid svg{width:1.2cqw;height:1.2cqw}
+.stp{flex:none;display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.sthd{flex:none;display:flex;flex-direction:column;gap:1px;font-size:12px;min-width:86px;border-right:1px solid var(--line);padding-right:14px}
+.sthd b{font-weight:700;color:var(--ink)}.sthd span{color:var(--brand-d,var(--brand));font-weight:600}.sthd em{display:none;font-style:normal;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex:1;min-width:0}
+.steps li{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;text-align:center;padding:0 3px;cursor:default}
+.steps li::before{content:'';position:absolute;top:10px;left:-50%;width:100%;height:2px;background:#e2e0ee}
+.steps li:first-child::before{display:none}
+.steps li.done::before{background:var(--brand)}
+.steps .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--surface);border:2px solid #d5d3e3;color:var(--muted);position:relative;z-index:1}
+.steps .dot svg{width:12px;height:12px}
+.steps .done .dot{background:var(--brand);border-color:var(--brand);color:#fff}
+.steps .cur .dot{border-color:var(--brand);color:var(--brand);box-shadow:0 0 0 4px var(--soft)}
+.steps li>b{font-size:11.5px;font-weight:600;color:#a3a2b5;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.steps .done>b{color:var(--ink)}.steps .cur>b{color:var(--brand-d,var(--brand))}
+.steps small{font-size:11px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:14px}
+.steps .cur small{color:var(--brand-d,var(--brand));font-weight:600}
+@keyframes stpulse{0%{box-shadow:0 0 0 0 rgba(108,71,245,.45)}100%{box-shadow:0 0 0 10px rgba(108,71,245,0)}}
+@media (prefers-reduced-motion:no-preference){.steps li.new.done .dot{animation:stpulse .9s ease-out}}
+.srcc .lnk{padding:0;text-align:left;margin-top:2px}
+@media (max-width:1180px){.stp{flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px}.sthd{flex-direction:row;gap:8px;align-items:baseline;border:0;padding:0}.sthd em{display:block;margin-left:auto}
+ .steps li>b,.steps small{display:none}.steps li{padding:0}}
+.fsel{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:18px 0 14px}
+.fld2{display:flex;flex-direction:column;gap:6px;min-width:220px}
+.fld2 label{font-size:13px;font-weight:500;color:var(--ink)}
+.fld2 select{font:inherit;font-size:14px;font-weight:500;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--surface);color:var(--ink);min-width:0}
+.fcount{display:flex;flex-direction:column;gap:2px;padding:0 0 6px 16px;border-left:1px solid var(--line);font-size:14px;color:var(--muted)}
+.fcount b{font-weight:600;color:var(--ink)}.fcount small{font-size:12.5px}
+.pchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:22px}
+.pchip{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px 6px 6px;min-width:0}
+.pchip i{width:40px;height:40px;flex:none;border-radius:8px;background:#EDECF2;display:grid;place-items:center;overflow:hidden;font-style:normal;color:#fff;font-weight:800;font-size:11px}
+.pchip i svg{width:100%;height:100%}
+.pchip span{display:flex;flex-direction:column;min-width:0}
+.pchip b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pchip small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pchip.more{justify-content:center;color:var(--muted);font-size:13px;font-weight:600;border-style:dashed;min-height:54px}
+.fact2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.auto.a-none .head{top:74cqw;font-size:12.5cqw;line-height:1.02}
+.auto.a-none .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.12) 24%,rgba(0,0,0,.4) 52%,rgba(0,0,0,.64) 82%)}
+.auto.a-none.ban .head{left:4cqw;right:36cqw;top:17cqw;font-size:6.2cqw;text-align:left}
+.auto.a-none.ban .ai{left:2.2cqw;top:2.2cqw;font-size:1.5cqw;padding:.6cqw 1.5cqw}.auto.a-none.ban .logo{right:2.5cqw;top:2.2cqw;font-size:1.9cqw}
+.auto.a-none.ban .vid{left:16.5cqw;top:2.2cqw;font-size:1.5cqw;padding:.6cqw 1.5cqw}.auto.a-none.ban .vid svg{width:1.2cqw;height:1.2cqw}
+.auto.a-none .acta{background:var(--bc);color:#fff}
+:is(.big,.det) .fx-t2v .bg{overflow:hidden}
+@media (prefers-reduced-motion:no-preference){:is(.big,.det) .fx-t2v .bg{animation:fxPanBg 6s ease-in-out infinite alternate}}
+@keyframes fxPanBg{0%{background-position:0 0;filter:brightness(1)}100%{filter:brightness(1.18)}}
+@media (max-width:820px){.fbar .ttl span{display:none}.fbar{gap:8px;padding:0 10px}.fbar .btn{padding-left:10px;padding-right:10px}}
+.cr.manual{color:#fff}.cr.manual.ugc{color:#1b1a2e}
+.cr.manual .head,.cr.manual .logo{text-shadow:0 .3cqw 1.6cqw rgba(0,0,0,.35)}
+.deals.manual .off{color:#FFE600}
+.cr.manual .tok{background:rgba(255,255,255,.88);color:#3d2ea8;border-radius:1cqw;padding:0 .8cqw;font-size:.82em;text-shadow:none;outline:.3cqw dashed #9a94c4}
+.cr .mimg{display:block;width:100%;height:100%}.cr .mimg svg{width:100%;height:100%;display:block}
+.cr :is(.slot,.sb):has(.mimg){background:none!important;border:0!important}
+.mform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-bottom:14px}
+.mform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.mform input,.mform select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--ink);min-width:0;width:100%}
+.mform input:placeholder-shown{border-style:dashed;border-color:#b9b4dd}
+@media (max-width:640px){.mform{grid-template-columns:1fr}}
+.stp3{flex:none;display:flex;gap:8px;align-items:stretch}
+.pk>.stp3{margin-bottom:22px}
+.grp{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px}
+.grp.cur{border-color:var(--brand);box-shadow:0 0 0 3px var(--soft)}
+.grp header{display:flex;align-items:center;gap:7px;margin-bottom:8px;min-width:0;white-space:nowrap}
+.grp .gn{width:20px;height:20px;flex:none;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#ecebf3;color:var(--muted)}
+.grp .gn svg{width:12px;height:12px}
+.grp.cur .gn{background:var(--brand);color:#fff}.grp.done .gn{background:var(--soft);color:var(--brand-d)}
+.grp header b{font-size:13px;font-weight:700;color:var(--ink)}.grp.todo header b{color:var(--muted)}
+.grp header em{font-style:normal;font-size:12px;color:var(--muted);margin-left:auto;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.grp.cur header em{color:var(--brand-d);font-weight:600}
+.grp .steps .dot{width:20px;height:20px}.grp .steps li::before{top:9px}
+.grp.todo .steps{opacity:.75}
+@media (max-width:1180px){.grp{flex:none!important;padding:6px 10px}.grp.cur{flex:1 1 0!important}.grp:not(.cur) .steps,.grp:not(.cur) em{display:none}.grp header{margin-bottom:0}.grp.cur header{margin-bottom:8px}}
+.deals.manual .off:has(.mval){font-size:24cqw;letter-spacing:-1cqw;transform:rotate(-5deg);text-shadow:0 .6cqw 0 rgba(0,0,0,.25);top:33cqw}
+.ecom.manual .badge:has(.mval){font-size:4.4cqw}
+.fbtns{display:flex;gap:6px;padding-bottom:4px;margin-left:auto}
+.pchips{max-height:44vh;overflow:auto;padding:2px}
+label.pchip{cursor:pointer;position:relative;opacity:.62}
+label.pchip.on{opacity:1;border-color:var(--brand);background:#faf9ff}
+label.pchip input{position:absolute;opacity:0;pointer-events:none}
+label.pchip:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+label.pchip em{margin-left:auto;flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid #c9c6dc;display:grid;place-items:center;color:transparent;font-style:normal}
+label.pchip em svg{width:11px;height:11px}
+label.pchip.on em{background:var(--brand);border-color:var(--brand);color:#fff}
+.srcbar{flex:none;display:flex;gap:14px;align-items:flex-end;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px 12px;min-width:0}
+.srcbar .fld2{min-width:0;gap:5px}.srcbar .fld2 label,.lab2{font-size:12.5px;font-weight:500;color:var(--ink)}
+.srcbar .fld2 select{min-width:170px;max-width:240px;padding:8px 10px;font-size:13.5px}
+.srcbar select:disabled{background:#f0eff5;color:var(--muted)}
+.segc{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:#f3f2f7;gap:2px}
+.segc button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.segc button.on{background:var(--surface);color:var(--brand-d);box-shadow:0 1px 2px rgba(30,25,80,.14)}
+.segc button:disabled{opacity:.45;cursor:not-allowed}
+.sbcount{display:flex;flex-direction:column;gap:2px;padding:0 0 3px 14px;border-left:1px solid var(--line);font-size:13px;white-space:nowrap}
+.sbcount b{font-weight:600}.sbcount .lnk{padding:0;text-align:left;font-size:12.5px}
+.sbnote{padding-bottom:9px}
+.sbchips{display:flex;gap:6px;min-width:0;overflow:hidden;flex:1;padding-bottom:1px}
+.pchip.sm{padding:4px 8px 4px 4px;gap:7px;flex:none;max-width:170px}.pchip.sm i{width:30px;height:30px;border-radius:6px}.pchip.sm b{font-size:12px}
+.pchip.sm.more{padding:4px 10px;min-height:0;border-style:dashed}
+.agrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+.agrid label{flex-direction:column;align-items:stretch!important;position:relative}
+.agrid label i{width:100%!important;height:120px!important;border-radius:8px;overflow:hidden;display:block}
+.agrid label i span{display:grid;place-items:center;width:100%;height:100%}.agrid label i svg{width:70%;height:90%}.agrid label i svg.gart{width:100%;height:100%}
+.agrid label input{position:absolute;top:12px;left:12px;z-index:1}
+.auto.a-none.hasa .head{top:22cqw;font-size:9.5cqw}
+.auto.a-none.hasa.ban .head{top:13cqw;font-size:4.8cqw;right:50cqw}
+#cs-in:disabled{cursor:not-allowed}
+@media (max-width:1180px){.sbchips{display:none}}
+@media (max-width:820px){.srcbar{flex-wrap:wrap;gap:10px}.srcbar .fld2 select{min-width:130px;max-width:170px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Dashboard">
+    <div class="logo"><i>S</i>storyly</div>
+    <button class="nav" disabled><svg data-i="grid"></svg>Widget Library</button>
+    <button class="nav" disabled><svg data-i="grid"></svg>Placement</button>
+    <button class="nav" disabled><svg data-i="flow"></svg>Flows</button>
+    <button class="nav" disabled><svg data-i="user"></svg>Audience</button>
+    <button class="nav" disabled><svg data-i="chart"></svg>Analytics</button>
+    <button class="nav" disabled><svg data-i="gear"></svg>Settings</button>
+    <small>Content</small>
+    <button class="nav on" id="nav-lib"><svg data-i="image"></svg>Asset Library <span class="chip">Beta</span></button>
+    <button class="nav sub" id="nav-tpl">Templates</button>
+    <button class="nav sub" id="nav-cs">Content Studio</button>
+    <button class="nav sub" disabled>Brand Kit</button>
+    <button class="nav" disabled><svg data-i="ring"></svg>Story Bar</button>
+    <button class="nav" disabled><svg data-i="play"></svg>Video Feed</button>
+    <button class="nav" disabled><svg data-i="image"></svg>Banner</button>
+    <button class="nav" disabled><svg data-i="layers"></svg>Swipe Card</button>
+    <button class="nav" disabled><svg data-i="grid"></svg>Canvas</button>
+    <div class="demo">Prototype with sample data. Brands, teams and visuals are invented placeholders.</div>
+    <div class="me"><b>YT</b>Yagiz Temel</div>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+<div id="overlay"></div>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const PRODUCTS=[{"id": "3001", "title": "Breton Striped Long-Sleeve Tee", "g": "long", "c": "#2b3a67", "price": 25.64, "sale": 20.51, "off": 20, "link": "https://example.com/product/3001", "avail": "in stock", "col": ["bf", "new"]}, {"id": "3004", "title": "Organic Cotton Tee", "g": "tee", "c": "#e8e2d5", "price": 27.59, "sale": 20.69, "off": 25, "link": "https://example.com/product/3004", "avail": "in stock", "col": ["bf"]}, {"id": "3006", "title": "Cashmere Blend Beanie", "g": "beanie", "c": "#8c3b3b", "price": 28.89, "sale": 20.22, "off": 30, "link": "https://example.com/product/3006", "avail": "in stock", "col": ["bf"]}, {"id": "3012", "title": "Silk Blend Scarf", "g": "scarf", "c": "#c58b4e", "price": 32.79, "sale": 26.23, "off": 20, "link": "https://example.com/product/3012", "avail": "in stock", "col": ["bf"]}, {"id": "3020", "title": "Oxford Button-Down Shirt", "g": "long", "c": "#9fb7d4", "price": 37.99, "sale": null, "off": 0, "link": "https://example.com/product/3020", "avail": "in stock", "col": ["new"]}, {"id": "3026", "title": "Relaxed Linen Shirt", "g": "long", "c": "#efe7da", "price": 41.89, "sale": 31.42, "off": 25, "link": "https://example.com/product/3026", "avail": "in stock", "col": ["bf"]}, {"id": "3033", "title": "Pleated Midi Skirt", "g": "skirt", "c": "#3f5b4b", "price": 46.44, "sale": 32.51, "off": 30, "link": "https://example.com/product/3033", "avail": "in stock", "col": ["bf", "new"]}, {"id": "3038", "title": "Tailored Chino Trousers", "g": "pants", "c": "#b89b72", "price": 49.69, "sale": 39.75, "off": 20, "link": "https://example.com/product/3038", "avail": "in stock", "col": ["bf"]}, {"id": "3044", "title": "Fleece Zip Hoodie", "g": "jacket", "c": "#5b6770", "price": 53.59, "sale": 32.15, "off": 40, "link": "https://example.com/product/3044", "avail": "in stock", "col": ["bf"]}, {"id": "3052", "title": "High-Rise Straight Jeans", "g": "pants", "c": "#34507a", "price": 58.79, "sale": 44.09, "off": 25, "link": "https://example.com/product/3052", "avail": "in stock", "col": ["bf"]}, {"id": "3058", "title": "Corduroy Overshirt", "g": "jacket", "c": "#7a4a2b", "price": 62.69, "sale": null, "off": 0, "link": "https://example.com/product/3058", "avail": "in stock", "col": ["new"]}, {"id": "3063", "title": "Canvas Low-Top Sneakers", "g": "shoe", "c": "#f2f0ea", "price": 65.94, "sale": 46.16, "off": 30, "link": "https://example.com/product/3063", "avail": "in stock", "col": ["bf"]}, {"id": "3069", "title": "Merino Crew Sweater", "g": "long", "c": "#a23e48", "price": 69.84, "sale": 52.38, "off": 25, "link": "https://example.com/product/3069", "avail": "in stock", "col": ["bf", "new"]}, {"id": "3074", "title": "Wide-Leg Wool Trousers", "g": "pants", "c": "#2f2f35", "price": 73.09, "sale": null, "off": 0, "link": "https://example.com/product/3074", "avail": "in stock", "col": ["new"]}, {"id": "3080", "title": "Ribbed Knit Dress", "g": "dress", "c": "#6b4e71", "price": 76.99, "sale": 53.89, "off": 30, "link": "https://example.com/product/3080", "avail": "in stock", "col": ["bf"]}, {"id": "3087", "title": "Cable Knit Cardigan", "g": "jacket", "c": "#d8cbb3", "price": 81.54, "sale": 65.23, "off": 20, "link": "https://example.com/product/3087", "avail": "in stock", "col": ["bf", "new"]}, {"id": "3093", "title": "Puffer Vest", "g": "jacket", "c": "#31493c", "price": 85.44, "sale": 51.26, "off": 40, "link": "https://example.com/product/3093", "avail": "in stock", "col": ["bf", "out"]}, {"id": "3099", "title": "Suede Trainers", "g": "shoe", "c": "#a07855", "price": 89.34, "sale": null, "off": 0, "link": "https://example.com/product/3099", "avail": "in stock", "col": ["new"]}, {"id": "3106", "title": "Leather Crossbody Bag", "g": "bag", "c": "#5c3a21", "price": 93.89, "sale": 70.42, "off": 25, "link": "https://example.com/product/3106", "avail": "in stock", "col": ["bf"]}, {"id": "3113", "title": "Quilted Liner Jacket", "g": "jacket", "c": "#4a5a3c", "price": 98.44, "sale": 68.91, "off": 30, "link": "https://example.com/product/3113", "avail": "in stock", "col": ["bf", "out"]}, {"id": "3120", "title": "Chelsea Leather Boots", "g": "boot", "c": "#2c1e16", "price": 102.99, "sale": null, "off": 0, "link": "https://example.com/product/3120", "avail": "in stock", "col": ["new"]}, {"id": "3127", "title": "Waxed Field Jacket", "g": "jacket", "c": "#3d4a35", "price": 107.54, "sale": null, "off": 0, "link": "https://example.com/product/3127", "avail": "in stock", "col": ["out"]}, {"id": "3134", "title": "Hooded Rain Parka", "g": "jacket", "c": "#d1a83a", "price": 112.09, "sale": 89.67, "off": 20, "link": "https://example.com/product/3134", "avail": "in stock", "col": ["out"]}, {"id": "3140", "title": "Wool Blend Overcoat", "g": "jacket", "c": "#4b4640", "price": 115.99, "sale": 81.19, "off": 30, "link": "https://example.com/product/3140", "avail": "in stock", "col": ["bf", "out"]}];
+const EVENTS=[{"id": "EVT-ASL-1212-01", "name": "Westhaven FC v Port Calder", "comp": "Albion Super League", "start": "2026-12-12T12:30:00Z", "home": "Westhaven FC", "away": "Port Calder", "hc": "#0f766e", "ac": "#ea580c", "odds": [1.88, 4.19, 3.45], "prev": [null, null, null], "boost": [false, false, false], "col": "asl"}, {"id": "EVT-ASL-1212-02", "name": "Ironvale United v Sable Bay Rovers", "comp": "Albion Super League", "start": "2026-12-12T15:00:00Z", "home": "Ironvale United", "away": "Sable Bay Rovers", "hc": "#111827", "ac": "#c8102e", "odds": [2.23, 3.98, 2.77], "prev": [1.98, null, null], "boost": [true, false, false], "col": "asl"}, {"id": "EVT-ASL-1212-03", "name": "Kestrel Park v Marlow Heights", "comp": "Albion Super League", "start": "2026-12-12T15:00:00Z", "home": "Kestrel Park", "away": "Marlow Heights", "hc": "#ea580c", "ac": "#be185d", "odds": [1.57, 3.62, 6.87], "prev": [null, null, null], "boost": [false, false, false], "col": "asl"}, {"id": "EVT-ASL-1212-04", "name": "Thornfield Athletic v Castle Vale City", "comp": "Albion Super League", "start": "2026-12-12T15:00:00Z", "home": "Thornfield Athletic", "away": "Castle Vale City", "hc": "#1d4ed8", "ac": "#111827", "odds": [2.03, 3.63, 3.42], "prev": [null, null, null], "boost": [false, false, false], "col": "asl"}, {"id": "EVT-ASL-1212-05", "name": "Ember Valley v Greywater Town", "comp": "Albion Super League", "start": "2026-12-12T17:30:00Z", "home": "Ember Valley", "away": "Greywater Town", "hc": "#7c3aed", "ac": "#be185d", "odds": [2.02, 4.2, 3.05], "prev": [2.17, null, null], "boost": [false, false, false], "col": "asl"}, {"id": "EVT-ASL-1213-06", "name": "Lakeshore Albion v Summit Rangers", "comp": "Albion Super League", "start": "2026-12-13T14:00:00Z", "home": "Lakeshore Albion", "away": "Summit Rangers", "hc": "#15803d", "ac": "#1d4ed8", "odds": [2.34, 3.97, 2.62], "prev": [2.19, null, null], "boost": [false, false, false], "col": "asl"}, {"id": "EVT-ASL-1213-07", "name": "Northgate Rovers v Harbour City", "comp": "Albion Super League", "start": "2026-12-13T16:30:00Z", "home": "Northgate Rovers", "away": "Harbour City", "hc": "#111827", "ac": "#c8102e", "odds": [1.94, 4.19, 3.28], "prev": [1.69, null, null], "boost": [true, false, false], "col": "asl"}, {"id": "EVT-ASL-1214-08", "name": "Kingsmead Athletic v Riverside United", "comp": "Albion Super League", "start": "2026-12-14T20:00:00Z", "home": "Kingsmead Athletic", "away": "Riverside United", "hc": "#0ea5e9", "ac": "#be185d", "odds": [3.08, 3.64, 2.17], "prev": [null, null, null], "boost": [false, false, false], "col": "asl"}, {"id": "EVT-CCC-1215-01", "name": "Harbour City v Atletico Valmora", "comp": "Continental Champions Cup", "start": "2026-12-15T20:00:00Z", "home": "Harbour City", "away": "Atletico Valmora", "hc": "#c8102e", "ac": "#f59e0b", "odds": [2.17, 3.38, 3.3], "prev": [null, null, null], "boost": [false, false, false], "col": "ccc"}, {"id": "EVT-CCC-1215-02", "name": "Sporting Lisandro v Westhaven FC", "comp": "Continental Champions Cup", "start": "2026-12-15T20:00:00Z", "home": "Sporting Lisandro", "away": "Westhaven FC", "hc": "#a16207", "ac": "#0f766e", "odds": [1.98, 3.52, 3.69], "prev": [null, null, null], "boost": [false, false, false], "col": "ccc"}, {"id": "EVT-CCC-1215-03", "name": "Dynamo Varna Star v Ironvale United", "comp": "Continental Champions Cup", "start": "2026-12-15T17:45:00Z", "home": "Dynamo Varna Star", "away": "Ironvale United", "hc": "#a16207", "ac": "#111827", "odds": [1.93, 3.71, 3.66], "prev": [null, 3.61, null], "boost": [false, false, false], "col": "ccc"}, {"id": "EVT-CCC-1215-04", "name": "Riverside United v Olympique Saint-Marc", "comp": "Continental Champions Cup", "start": "2026-12-15T20:00:00Z", "home": "Riverside United", "away": "Olympique Saint-Marc", "hc": "#be185d", "ac": "#ea580c", "odds": [2.18, 3.65, 3.05], "prev": [null, null, null], "boost": [false, false, false], "col": "ccc"}, {"id": "EVT-CCC-1216-05", "name": "FC Nordhaven v Kestrel Park", "comp": "Continental Champions Cup", "start": "2026-12-16T17:45:00Z", "home": "FC Nordhaven", "away": "Kestrel Park", "hc": "#a16207", "ac": "#ea580c", "odds": [1.62, 3.29, 7.13], "prev": [1.52, null, null], "boost": [false, false, false], "col": "ccc"}, {"id": "EVT-CCC-1216-06", "name": "Real Costa Verde v Northgate Rovers", "comp": "Continental Champions Cup", "start": "2026-12-16T20:00:00Z", "home": "Real Costa Verde", "away": "Northgate Rovers", "hc": "#ea580c", "ac": "#111827", "odds": [2.51, 4.1, 2.39], "prev": [null, null, null], "boost": [false, false, false], "col": "ccc"}, {"id": "EVT-CCC-1216-07", "name": "Port Calder v Inter Lombardia", "comp": "Continental Champions Cup", "start": "2026-12-16T20:00:00Z", "home": "Port Calder", "away": "Inter Lombardia", "hc": "#ea580c", "ac": "#1d4ed8", "odds": [1.85, 4.22, 3.54], "prev": [null, null, null], "boost": [false, false, false], "col": "ccc"}, {"id": "EVT-CCC-1216-08", "name": "Rotterhaven SC v Summit Rangers", "comp": "Continental Champions Cup", "start": "2026-12-16T20:00:00Z", "home": "Rotterhaven SC", "away": "Summit Rangers", "hc": "#ea580c", "ac": "#1d4ed8", "odds": [2.28, 3.72, 2.84], "prev": [2.03, null, null], "boost": [true, false, false], "col": "ccc"}];
+
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>'$'+Number(n).toFixed(2);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const IC={grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+flow:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',chart:'<path d="M5 21V10M12 21V4M19 21v-8"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+image:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>',
+ring:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>',play:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
+layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',text:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',cursor:'<path d="M5 3l14 8-6 2-2 6z"/>',
+lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+db:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',chev:'<path d="M9 6l6 6-6 6"/>',
+camp:'<path d="M4 10v4l10 4V6z"/><path d="M18 9a4 4 0 0 1 0 6"/>',refresh:'<path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+const sparkS='<svg viewBox="0 0 24 24" style="width:1.1em;height:1.1em" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/></svg>';
+
+/* ---------- mock account data ---------- */
+const SYM={moon:'M62 22a30 30 0 1 0 16 52a24 24 0 1 1-16-52z',gem:'M30 38L42 24H58L70 38L50 72Z',star:'M50 20L58 41L80 42L63 56L69 78L50 65L31 78L37 56L20 42L42 41Z',crown:'M24 66L20 34L36 48L50 26L64 48L80 34L76 66Z'};
+const GAMES=[['G-2041','Moonlit Orchard','Halcyon Play','Slots','#3b1d6e','#e0457b','moon',1,0],['G-2038','Copper Canyon Gold','Northwind Studios','Jackpot','#7a3b12','#f2a93b','gem',1,48210],
+ ['G-2035','Tidal Treasures','Pixel Foundry','Slots','#0b4f6c','#19c3b1','star',1,0],['G-2029','Neon Koi Garden','Halcyon Play','Slots','#141a52','#ff4fa3','moon',1,0],
+ ['G-2022','Frostfire Peaks','Northwind Studios','Jackpot','#12355b','#6fd3ff','gem',0,126540],['G-2017','Lucky Lantern Lane','Pixel Foundry','Slots','#6a1220','#ffb238','star',0,0],
+ ['G-2011','Ember Starwell','Halcyon Play','Jackpot','#1b1b3a','#9d7bff','star',0,9875],['G-2006','Jungle Drumbeat','Northwind Studios','Slots','#14432a','#b7e04a','gem',0,0],
+ ['G-1998','Royal Aviary','Pixel Foundry','Slots','#4a1d5e','#f6c453','crown',0,0],['G-1990','Sugar Comet','Halcyon Play','Slots','#7a1f5c','#ff9ad1','star',0,0]]
+ .map(([id,name,provider,cat,c1,c2,sym,n,jack])=>({id,name,provider,cat,c1,c2,sym,isNew:!!n,jack,link:'brightline://casino/game/'+id,col:[n?'new':'',jack?'jack':''].filter(Boolean)}));
+const FEEDS={casino:null,clothes:{name:'Clothes Feed',items:()=>PRODUCTS,unit:'product',
+  fields:['title','description','price','sale_price','discount (calculated)','image_link','link','availability','guid'],
+  cols:[{id:'bf',name:'Black Friday'},{id:'new',name:'New in'},{id:'out',name:'Outerwear'}]},
+ betting:{name:'Sportsbook Feed',items:()=>EVENTS,unit:'event',
+  fields:['event_name','competition','sport','start_time','participants.home.name','participants.away.name','participants.logo_url','Match Winner: odds_decimal','Match Winner: previous_odds_decimal','Match Winner: is_boosted','Match Winner: deep_link'],
+  cols:[{id:'asl',name:'Albion Super League, this weekend'},{id:'ccc',name:'Continental Champions Cup, matchday 6'}]}};
+delete FEEDS.casino;FEEDS.casino={name:'Casino Games Feed',items:()=>GAMES,unit:'game',fields:['name','provider','category','thumbnail_url','jackpot_amount','is_new','deep_link','game_id'],cols:[{id:'new',name:'New games'},{id:'jack',name:'Jackpot games'}]};
+const colItems=(feed,col)=>FEEDS[feed].items().filter(x=>!col||x.col.includes(col));
+const BRAND={clothes:{name:'ALDER & WREN',color:'#1F3B2D',font:'Inter',corner:'Rounded corners'},betting:{name:'BRIGHTLINE BET',color:'#0E7A3B',font:'Inter',corner:'Rounded corners'},casino:{name:'BRIGHTLINE CASINO',color:'#7A2BD6',font:'Inter',corner:'Rounded corners'}};
+const AUDIENCES=['All users','New users (first 30 days)','Loyalty members','Lapsed users (no visit in 30 days)'];
+const INTERACTIVES=[['Button','Text and link'],['Swipe up','Text and link'],['Product tag','Name, price and link'],['Product card','Name, price, image and link'],['Product catalog','A list of items'],['Countdown','End time'],['Poll','Question and two options'],['Quiz','Question and options'],['Question','Prompt text'],['Emoji slider','Prompt text'],['Rating','Prompt text'],['Promo code','Code text'],['Image quiz','Question and images'],['Comment','Prompt text'],['Odds button','Selection name, odds and bet-slip link']];
+const RATIO_PX={'9/20':'1080×2400','9/18':'1080×2160','16/9':'1080×608','2/1':'1080×540','4/3':'1080×810'};
+const REC={story:{r:'9/20',txt:'Recommended for Story Bar: 9:20 (1080×2400). Keep text inside the safe zone, about 250px clear at the top and 460px at the bottom.'},
+ banner:{r:'16/9',txt:'Recommended: 16:9 (1080×608). It matches the ratio set on your Home banner placement.'}};
+const ROLE={feed:['Feed field','feed','db'],ai:['AI generated','ai','spark'],lib:['From library','ai','image'],int:['Interactive','int','cursor'],brand:['Brand Kit','brand','lock'],camp:['From prompt','camp','camp'],fixed:['Fixed','fixed','lock']};
+const TEMPLATES=[
+ {id:'ecom',kind:'ecom',si:8,ctaText:'Shop now',name:'Black Friday product story',vertical:'Shopping',feed:'clothes',types:{story:['9/20','9/18']},type:'story',ratio:'9/20',headline:'Black Friday',style:'dark',layers:[
+  {id:'bg',name:'Background',role:'ai',tool:'Background change',prompt:'Lifestyle scene that suits the product. Soft light, product unchanged.'},
+  {id:'product',name:'Product image',role:'feed',field:'image_link',note:'Background Remove runs on the feed image first.'},
+  {id:'headline',name:'Headline',role:'camp',text:'Black Friday'},
+  {id:'badge',name:'Discount badge',role:'feed',field:'discount (calculated)',fallback:'Hide layer'},
+  {id:'title',name:'Product name',role:'feed',field:'title',limit:40,fallback:'Skip this item'},
+  {id:'price',name:'Price',role:'feed',field:'sale_price',fallback:'Show price only'},
+  {id:'countdown',name:'Countdown',role:'int',itype:'Countdown',binds:[['End time','Schedule end date']]},
+  {id:'cta',name:'Shop now button',role:'int',itype:'Button',binds:[['Link','link'],['Text','Fixed: Shop now']],note:'Content Studio can replace the link with a web link or a deep link, and change the button text.'},
+  {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand',note:'Added automatically when the background is AI generated.'}]},
+ {id:'bet',kind:'bet',name:'Match of the day',vertical:'iGaming',feed:'betting',types:{story:['9/20','9/18'],banner:['16/9','2/1','4/3']},type:'story',ratio:'9/20',headline:'Match of the day',style:'stadium',layers:[
+  {id:'bg',name:'Background',role:'ai',tool:'Text to image',prompt:'Floodlit stadium at night in the two team colours. No people, no logos.'},
+  {id:'league',name:'Competition',role:'feed',field:'competition',limit:32},
+  {id:'headline',name:'Headline',role:'camp',text:'Match of the day'},
+  {id:'teams',name:'Teams',role:'feed',field:'participants.home.name',limit:22,note:'Uses both participants: name and logo_url.'},
+  {id:'ko',name:'Kickoff time',role:'feed',field:'start_time',note:'Shown as day, date and local time.'},
+  {id:'odds',name:'Odds buttons',role:'int',itype:'Odds button',binds:[['Label','selection_name'],['Odds','Match Winner: odds_decimal'],['Link','Match Winner: deep_link'],['Boost tag','Match Winner: is_boosted']],note:'Content Studio can replace the link with a web link or a deep link.'},
+  {id:'poll',name:'Poll: Who wins?',role:'int',itype:'Poll',only:'story',binds:[['Option A','participants.home.name'],['Option B','participants.away.name']]},
+  {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand',note:'Added automatically when the background is AI generated.'},
+  {id:'foot',name:'18+ footer',role:'fixed',note:'Locked. Content Studio prompts cannot remove or change it.'}]},
+ {id:'ugc',kind:'ugc',si:12,ctaText:'Shop now',name:'UGC style',vertical:'Shopping',feed:'clothes',types:{story:['9/20','9/18']},type:'story',ratio:'9/20',headline:'Obsessed with this one',style:'warm',
+  sugg:['At home, natural window light, phone camera look','Mirror selfie in a bedroom','Outdoors on a city street, candid'],layers:[
+  {id:'bg',name:'Customer-style photo',role:'ai',tool:'UGC Creative',prompt:'Customer-style photo of the product, worn or held. Natural light, phone camera look, product unchanged.',note:'Made from the feed image (image_link). The feed has no reviews, so nothing here is a real customer photo or quote.'},
+  {id:'headline',name:'Caption',role:'camp',text:'Obsessed with this one'},
+  {id:'tag',name:'Product tag',role:'int',itype:'Product tag',binds:[['Name','title'],['Price','sale_price, else price'],['Link','link']]},
+  {id:'slider',name:'Emoji slider',role:'int',itype:'Emoji slider',binds:[['Prompt','Fixed: Love it?']]},
+  {id:'cta',name:'Shop now button',role:'int',itype:'Button',binds:[['Link','link'],['Text','Fixed: Shop now']],note:'Content Studio can replace the link with a web link or a deep link, and change the button text.'},
+  {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand',note:'Added automatically when the photo is AI generated.'}]},
+ {id:'deals',kind:'deals',si:4,ctaText:'Grab the deal',need:'sale',name:'Hot deals',vertical:'Shopping',feed:'clothes',types:{story:['9/20','9/18']},type:'story',ratio:'9/20',headline:'Hot deals',style:'hot',
+  sugg:['Bold red and orange, sale energy','Dark studio with a soft spotlight','Clean white studio'],layers:[
+  {id:'bg',name:'Background',role:'ai',tool:'Background change',prompt:'Bold, high-contrast colour backdrop. Product unchanged.'},
+  {id:'product',name:'Product image',role:'feed',field:'image_link',note:'Background Remove runs on the feed image first.'},
+  {id:'headline',name:'Headline',role:'camp',text:'Hot deals'},
+  {id:'badge',name:'Discount',role:'feed',field:'discount (calculated)',fallback:'Skip this item',note:'Products without a sale price are skipped, so only real deals are created.'},
+  {id:'title',name:'Product name',role:'feed',field:'title',limit:40,fallback:'Skip this item'},
+  {id:'price',name:'Was and now price',role:'feed',field:'sale_price',fallback:'Skip this item'},
+  {id:'promo',name:'Promo code',role:'int',itype:'Promo code',binds:[['Code','Fixed: HOT10']]},
+  {id:'countdown',name:'Countdown',role:'int',itype:'Countdown',binds:[['End time','Schedule end date']]},
+  {id:'cta',name:'Grab the deal button',role:'int',itype:'Button',binds:[['Link','link'],['Text','Fixed: Grab the deal']],note:'Content Studio can replace the link with a web link or a deep link, and change the button text.'},
+  {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand'}]},
+ {id:'look',kind:'look',si:0,ctaText:'Shop the look',group:3,name:'Shop the look',vertical:'Shopping',feed:'clothes',types:{story:['9/20','9/18']},type:'story',ratio:'9/20',headline:'Shop the look',style:'city',
+  sugg:['City street at dusk','Clean white studio','Snowy winter cabin, warm light'],layers:[
+  {id:'bg',name:'Background',role:'ai',tool:'Lookbook',prompt:'One lifestyle scene that suits all three products.'},
+  {id:'headline',name:'Headline',role:'camp',text:'Shop the look'},
+  {id:'pieces',name:'Three product images',role:'feed',field:'image_link',note:'Each story takes 3 products from the feed: one top, one bottom and one accessory when the selection has them.'},
+  {id:'tags',name:'Three product tags',role:'int',itype:'Product tag',binds:[['Name','title'],['Price','sale_price, else price'],['Link','link']]},
+  {id:'cta',name:'Shop the look button',role:'int',itype:'Button',binds:[['Link','link of the first product'],['Text','Fixed: Shop the look']],note:'Content Studio can replace the link with a web link or a deep link, and change the button text.'},
+  {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand'}]},
+ {id:'boost',kind:'boost',si:0,ctaText:'Add to bet slip',need:'boost',name:'Boosted odds',vertical:'iGaming',feed:'betting',types:{story:['9/20','9/18'],banner:['16/9','2/1','4/3']},type:'story',ratio:'9/20',headline:'Boosted odds',style:'stadium',layers:[
+  {id:'bg',name:'Background',role:'ai',tool:'Text to image',prompt:'Floodlit stadium at night in the two team colours. No people, no logos.'},
+  {id:'league',name:'Competition',role:'feed',field:'competition',limit:32},
+  {id:'headline',name:'Headline',role:'camp',text:'Boosted odds'},
+  {id:'teams',name:'Teams',role:'feed',field:'participants.home.name',limit:22,note:'Uses both participants: name and logo_url.'},
+  {id:'pick',name:'Boosted selection',role:'feed',field:'Match Winner: is_boosted',fallback:'Skip this item',note:'Shows the selection marked is_boosted. The was price comes from previous_odds_decimal. Events without a boost are skipped.'},
+  {id:'ko',name:'Kickoff time',role:'feed',field:'start_time'},
+  {id:'cta',name:'Add to bet slip button',role:'int',itype:'Button',binds:[['Link','Match Winner: deep_link'],['Text','Fixed: Add to bet slip']],note:'Content Studio can replace the link with a web link or a deep link.'},
+  {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand'},
+  {id:'foot',name:'18+ footer',role:'fixed',note:'Locked. Content Studio prompts cannot remove or change it.'}]}];
+const VERTICALS=[{name:'Shopping',sub:'product feeds'},{name:'iGaming',sub:'sportsbook and casino feeds'}];
+TEMPLATES.push({id:'game',kind:'game',si:1,ctaText:'Play now',name:'Game spotlight',vertical:'iGaming',feed:'casino',types:{story:['9/20','9/18'],banner:['16/9','2/1','4/3']},type:'story',ratio:'9/20',headline:'New this week',style:'dark',layers:[
+  {id:'bg',name:'Background',role:'ai',tool:'Background change',prompt:'Dark backdrop in the colours of the game thumbnail. No extra characters, no text.'},
+  {id:'headline',name:'Headline',role:'camp',text:'New this week'},
+  {id:'thumb',name:'Game thumbnail',role:'feed',field:'thumbnail_url',fit:'tile',fallback:'Skip this item',note:'Game thumbnails in the feed are square. Content Studio can animate the thumbnail or zoom into it.'},
+  {id:'gname',name:'Game name',role:'feed',field:'name',limit:26,fallback:'Skip this item'},
+  {id:'prov',name:'Provider and category',role:'feed',field:'provider'},
+  {id:'jack',name:'Jackpot amount',role:'feed',field:'jackpot_amount',fallback:'Hide this slot',note:'Hidden for games without a jackpot.'},
+  {id:'cta',name:'Play now button',role:'int',itype:'Button',binds:[['Link','deep_link'],['Text','Fixed: Play now']],note:'Content Studio can replace the link with a web link or a deep link, and change the button text.'},
+  {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand'},
+  {id:'foot',name:'18+ footer',role:'fixed',note:'Locked. Content Studio prompts cannot remove or change it.'}]});
+const FREE=Array.from({length:12},(_,i)=>({id:'free-'+(i+1),title:'Variation '+(i+1),col:[]}));
+FEEDS.none={name:'No feed',hidden:1,items:()=>FREE,unit:'item',fields:[],cols:[]};
+TEMPLATES.push({id:'auto-none',kind:'auto',auto:1,name:'No template',vertical:'Auto',feed:'none',types:{story:['9/20','9/18'],banner:['16/9','2/1','4/3']},type:'story',ratio:'9/20',headline:'Your headline',ctaText:'Learn more',style:'dark',si:0,layers:[
+ {id:'bg',name:'Background',role:'ai',tool:'Text to Image',prompt:'Image that matches the headline.'},{id:'headline',name:'Headline',role:'camp'},
+ {id:'cta',name:'Button',role:'int',itype:'Button',binds:[['Link','Set in Content Studio']]},{id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand'}]});
+['clothes','betting','casino'].forEach(f=>TEMPLATES.push({id:'auto-'+f,kind:'auto',auto:1,name:'No template',vertical:'Auto',feed:f,types:{story:['9/20','9/18'],banner:['16/9','2/1','4/3']},type:'story',ratio:'9/20',
+ headline:{clothes:'Just for you',betting:'Match day',casino:'Play tonight'}[f],ctaText:{clothes:'Shop now',betting:'Bet now',casino:'Play now'}[f],style:'dark',si:f==='clothes'?8:0,layers:[
+ {id:'bg',name:'Background',role:'ai',tool:f==='betting'?'Text to image':'Background change',prompt:'Simple backdrop that suits the item.'},
+ {id:'media',name:'Feed image',role:'feed',field:{clothes:'image_link',betting:'participants.logo_url',casino:'thumbnail_url'}[f]},
+ {id:'headline',name:'Headline',role:'camp'},{id:'title',name:'Name',role:'feed',field:{clothes:'title',betting:'event_name',casino:'name'}[f],limit:40},
+ {id:'sub',name:'Detail',role:'feed',field:{clothes:'price',betting:'start_time',casino:'provider'}[f]},
+ {id:'cta',name:'Button',role:'int',itype:'Button',binds:[['Link',{clothes:'link',betting:'Match Winner: deep_link',casino:'deep_link'}[f]]]},
+ {id:'logo',name:'Logo',role:'brand'},{id:'ailabel',name:'AI label',role:'brand'}]}));
+const libAssets=feed=>feed==='casino'?GAMES.slice(0,8):[0,12,6,18,14,11,19,2].map(i=>PRODUCTS[i]);
+const BLANK={clothes:()=>({...PRODUCTS.find(p=>p.off),c:'#c9c6d8'}),betting:()=>({...EVENTS.find(e=>e.boost.some(Boolean)),hc:'#4b5263',ac:'#7a8090'}),casino:()=>({...GAMES[1],c1:'#3a3550',c2:'#7b7594'})};
+const blanks=t=>Array.from({length:t.group?36:12},(_,i)=>({...BLANK[t.feed](),id:t.feed==='clothes'?String(9001+i):t.feed==='betting'?'MAN-'+(i+1):'G-90'+(10+i),title:'Item '+(i+1),name:'Item '+(i+1),manual:1,vals:{},col:[]}));
+const FITS={tile:['Keep as a tile','Free. The image sits inside the layout at its own ratio.'],extend:['Extend with AI','1 credit per item. Ratio Converter fills the frame around the image.'],crop:['Crop to fill','Free. The image is scaled up and its edges are cut off.']};
+const fitLayer=t=>t&&t.layers.find(l=>l.fit);
+(()=>{const g=clone(TEMPLATES.find(t=>t.id==='game'));Object.assign(g,{id:'gfull',name:'Full-screen game',headline:'Just landed',si:4});g.layers.find(l=>l.id==='thumb').fit='extend';g.layers.find(l=>l.id==='headline').text='Just landed';TEMPLATES.push(g)})();
+const GBG=['radial-gradient(70% 40% at 50% 34%,#ff3fa4aa,transparent 70%),radial-gradient(60% 35% at 12% 82%,#00e5ff99,transparent 70%),linear-gradient(180deg,#14052e,#05010f)','radial-gradient(70% 40% at 50% 34%,#ffb23899,transparent 70%),radial-gradient(60% 35% at 88% 80%,#ff3fa499,transparent 70%),linear-gradient(180deg,#1a0a2e,#07020f)','radial-gradient(70% 40% at 50% 34%,#7c5cffaa,transparent 70%),radial-gradient(60% 35% at 15% 85%,#19c3b199,transparent 70%),linear-gradient(180deg,#0a0b2e,#03020f)'];
+function gameArt(g,mode){const w=g.name.split(' '),m=Math.ceil(w.length/2),l1=w.slice(0,m).join(' '),l2=w.slice(m).join(' '),id='ga'+g.id.replace(/\W/g,'');
+ return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="gart" role="img" aria-label="${esc(g.name)} thumbnail"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g.c1}"/><stop offset="1" stop-color="${g.c2}"/></linearGradient></defs>${mode==='fg'?'':`<rect width="100" height="100" fill="url(#${id})"/><circle cx="80" cy="16" r="28" fill="rgba(255,255,255,.13)"/><circle cx="12" cy="90" r="32" fill="rgba(0,0,0,.2)"/>`}${mode==='bg'?'':`<path d="${SYM[g.sym]}" fill="rgba(255,255,255,.93)" transform="translate(9 -4) scale(.82)"/><text x="50" y="${l2?79:86}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="9" fill="#fff">${esc(l1.toUpperCase())}</text>${l2?`<text x="50" y="90" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="9" fill="#fff">${esc(l2.toUpperCase())}</text>`:''}`}</svg>`}
+const CAT={tee:'top',long:'top',jacket:'top',dress:'top',pants:'bottom',skirt:'bottom'};
+function mkItems(t,list){if(t.need==='sale')list=list.filter(p=>p.off);if(t.need==='boost')list=list.filter(e=>e.boost.some(Boolean));
+ if(!t.group)return list;
+ const T=list.filter(p=>CAT[p.g]==='top'),B=list.filter(p=>CAT[p.g]==='bottom'),X=list.filter(p=>!CAT[p.g]),n=Math.floor(list.length/3);
+ const mk=(parts,i)=>({id:'look-'+parts.map(p=>p.id).join('-'),title:'Look '+(i+1),parts,col:[]});
+ if(n&&T.length&&B.length&&X.length)return Array.from({length:n},(_,i)=>mk([T[i%T.length],B[i%B.length],X[i%X.length]],i));
+ return Array.from({length:n},(_,i)=>mk(list.slice(i*3,i*3+3),i))}
+const tItems=t=>mkItems(t,FEEDS[t.feed].items());
+const unitOf=t=>C&&C.a.feed==='none'?'item':t.group?'look':FEEDS[t.feed].unit;
+const heart='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21l-1.5-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.2L12 21z"/></svg>';
+
+/* ---------- placeholder visuals ---------- */
+const G={tee:'M30 15L42 10Q50 18 58 10L70 15L90 30L80 45L70 38V90H30V38L20 45L10 30Z',long:'M32 14L42 10Q50 17 58 10L68 14L92 70L80 75L68 45V90H32V45L20 75L8 70Z',
+jacket:'M32 14L42 10L50 20L58 10L68 14L92 70L80 75L68 45V92H32V45L20 75L8 70Z',pants:'M30 10H70L74 92H56L50 35L44 92H26Z',dress:'M40 10H46Q50 16 54 10H60L62 35L82 92H18L38 35Z',
+skirt:'M35 20H65L84 85H16Z',shoe:'M10 72V50L30 48L45 36L60 55L85 62Q93 66 90 76H10Z',boot:'M30 14H55V55L80 65Q89 70 86 82H30Z',bag:'M20 42H80L86 90H14Z',
+beanie:'M20 68Q20 26 50 26Q80 26 80 68V84H20Z',scarf:'M25 15H75V35H60V90H42V35H25Z'};
+function garment(p){const d=G[p.g]||G.tee,x={jacket:'<path d="M50 20V92" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>',bag:'<path d="M36 42Q36 16 50 16Q64 16 64 42" fill="none" stroke="'+p.c+'" stroke-width="4"/>',beanie:'<circle cx="50" cy="20" r="8" fill="'+p.c+'"/><path d="M20 70H80" stroke="rgba(0,0,0,.2)" stroke-width="2"/>'}[p.g]||'';
+ return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(p.title)} placeholder"><path d="${d}" fill="${p.c}" stroke="rgba(0,0,0,.18)" stroke-width="1"/>${x}</svg>`}
+const FLOOR='linear-gradient(to top,rgba(0,0,0,.22),transparent 40%),';
+const BG={warm:['radial-gradient(120% 80% at 30% 20%,#f6e7d4,#d2ab86)','linear-gradient(160deg,#efe1cf,#c39a74)','radial-gradient(100% 70% at 70% 30%,#f3dccb,#b48a6c)'],
+ dark:['radial-gradient(110% 60% at 50% 38%,#55555f,#0c0c10)','linear-gradient(165deg,#34343e,#050507)','radial-gradient(90% 55% at 35% 35%,#6a4444,#0e0a0a)'],
+ winter:['linear-gradient(180deg,#dfe9f3,#8fa8c4)','radial-gradient(110% 70% at 50% 25%,#f4f8fc,#9bb0c8)','linear-gradient(200deg,#cfe0ee,#7d97b5)'],
+ city:['linear-gradient(180deg,#2b2d55,#c96f6f)','linear-gradient(170deg,#1f2a44,#e0915f)','linear-gradient(190deg,#3a2f5b,#b5647e)'],
+ life:['linear-gradient(180deg,#7f8f84 0 58%,#5b4634 58% 59%,#6e553f 59%)','linear-gradient(180deg,#8b7867 0 60%,#4d3d30 60% 61%,#5f4b3a 61%)','linear-gradient(180deg,#6f7f8f 0 56%,#57422f 56% 57%,#6a513a 57%)'],
+ hot:['linear-gradient(160deg,#ff3d2e,#ff8a00)','linear-gradient(200deg,#e01e5a,#ff5a1f)','linear-gradient(150deg,#ff6a00,#ffb300)'],
+ studio:['radial-gradient(110% 70% at 50% 35%,#ffffff,#cfd0d6)','linear-gradient(180deg,#f3f1ee,#c9c6c0)','radial-gradient(100% 60% at 40% 30%,#fbfbfd,#bfc3cc)']};
+const styleFromPrompt=t=>{t=(t||'').toLowerCase();return /\b(red|hot|fire|bold|orange)\b/.test(t)?'hot':/dark|black|night|neon|moody/.test(t)?'dark':/snow|winter|christmas|cabin|frost/.test(t)?'winter':/street|city|urban|dusk|sunset/.test(t)?'city':/studio|minimal|clean|white/.test(t)?'studio':/lifestyle|living room|interior|\bscene\b/.test(t)?'life':'warm'};
+const ecomBg=(style,v)=>FLOOR+(BG[style]||BG.warm)[v%3];
+const stadium=(e,v)=>[`radial-gradient(60% 40% at 12% 0%,${e.hc}dd,transparent 72%),radial-gradient(60% 40% at 88% 0%,${e.ac}dd,transparent 72%),linear-gradient(180deg,#0b1026,#0d2a22 70%,#0a3a22)`,
+ `linear-gradient(115deg,${e.hc}cc 0 28%,transparent 52%),linear-gradient(295deg,${e.ac}cc 0 28%,transparent 52%),linear-gradient(180deg,#10122b,#06150f)`,
+ `radial-gradient(80% 50% at 50% 100%,#1c6b3d,transparent 70%),radial-gradient(50% 35% at 20% 10%,${e.hc}bb,transparent 70%),radial-gradient(50% 35% at 80% 10%,${e.ac}bb,transparent 70%),#0a0f22`][v%3];
+const initials=n=>n.replace(/[^A-Za-z ]/g,'').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,3).toUpperCase();
+const cut=(s,n)=>n&&s.length>n?s.slice(0,Math.max(1,n-1)).trimEnd()+'…':s;
+const kickoff=s=>{const d=new Date(s);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})};
+const tok=s=>`<span class="tok">{${s}}</span>`;
+const lay=(t,id)=>t.layers.find(l=>l.id===id);
+const fval=(it,f)=>{const m={name:it.name,provider:it.provider,category:it.cat,thumbnail_url:it.sym&&'https://cdn.example.com/games/'+it.id+'.jpg',jackpot_amount:it.jack?'$'+it.jack.toLocaleString('en-US'):'',is_new:it.sym&&(it.isNew?'true':'false'),deep_link:it.sym&&it.link,game_id:it.sym&&it.id,title:it.title,price:it.price&&money(it.price),sale_price:it.sale&&money(it.sale),link:it.link,availability:it.avail,guid:it.id,'discount (calculated)':it.off?'-'+it.off+'%':'',event_name:it.name,competition:it.comp,start_time:it.start&&kickoff(it.start),'participants.home.name':it.home,'participants.away.name':it.away,'Match Winner: odds_decimal':it.odds&&it.odds.map(o=>o.toFixed(2)).join(' / ')};return m[f]};
+const extraHtml=(t,it,slots)=>{const x=t.layers.filter(l=>l.custom);return x.length?`<div class="L xl">${x.map(l=>`<span data-l="${l.id}">${esc(l.role==='feed'?(!slots&&it&&fval(it,l.field)?cut(String(fval(it,l.field)),l.limit):'{'+l.field+'}'):l.name)}</span>`).join('')}</div>`:''};
+
+/* o: {ratio,type,slots,v,style,headline,w} */
+const playS='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg>';
+const FLD={title:'Product name',price:'Price',sale_price:'Sale price',discount:'Discount',image_link:'Product image',name:'Name',competition:'Competition',start_time:'Kickoff time',odds:'Odds',home:'Poll answer 1',away:'Poll answer 2',thumbnail_url:'Game thumbnail',provider:'Provider',jackpot_amount:'Jackpot amount',selection_name:'Boosted selection',previous:'Previous odds',event_name:'Match name'};
+const TOKRE=/<span class="tok">\{([^}]+)\}<\/span>/g,isImg=f=>/image_link|thumbnail_url/.test(f);
+function manualTokens(t,item){const h=creative0(t,item,{manual:1}),out=[],seen={},tot={};let m;const re=new RegExp(TOKRE.source,'g');
+ while((m=re.exec(h))){const f=m[1],i=seen[f]=(seen[f]||0)+1;out.push({key:f+'#'+i,field:f,i})}out.forEach(x=>tot[x.field]=(tot[x.field]||0)+1);
+ return out.map(x=>({...x,label:(x.field==='name'?(t.feed==='betting'?'Team':'Game name'):FLD[x.field]||x.field)+(tot[x.field]>1?' '+x.i:''),img:isImg(x.field)}))}
+const assetArt=(feed,id)=>feed==='casino'?gameArt(GAMES.find(g=>g.id===id)||GAMES[0]):garment(PRODUCTS.find(p=>p.id===id)||PRODUCTS[0]);
+function creative(t,item,o={}){let h=creative0(t,item,o);
+ if(o.manual&&item){const vals=item.vals||{},seen={};h=h.replace(new RegExp(TOKRE.source,'g'),(m,f)=>{const v=vals[f+'#'+(seen[f]=(seen[f]||0)+1)];return v?(isImg(f)?`<span class="mimg">${assetArt(t.feed,v)}</span>`:`<span class="mval">${esc(v)}</span>`):m})}
+ if(o.noai)h=h.replace(/<div class="L ai"[^]*?AI content<\/div>/,'');
+ if(o.fx)h=h.replace('class="crw"','class="crw fx-'+o.fx+((o.fx==='model'||o.fx==='spin')&&item&&!o.manual&&CAT[item.g]==='top'?' fig':'')+'"');
+ if(o.vid){const i=h.lastIndexOf('</div></div>');h=h.slice(0,i)+'<div class="L vid">'+playS+'0:05</div>'+h.slice(i)}
+ return h}
+function creative0(t,item,o={}){
+ const ratio=o.ratio||t.ratio,type=o.type||t.type,man=!!o.manual,slots=!!o.slots||man,v=o.v||0,head=esc(o.headline||t.headline||''),b=BRAND[t.feed]||BRAND.clothes;
+ const st=`aspect-ratio:${ratio};${o.w?'width:'+o.w+';':''}--bc:${b.color}`;
+ const ai=lay(t,'bg')&&['ai'].includes(lay(t,'bg').role)?`<div class="L ai" data-l="ailabel">${sparkS}AI content</div>`:'';
+ const logo=`<div class="L logo" data-l="logo">${esc(b.name)}</div>`;
+ if(t.kind==='ecom'){const p=item,L=id=>lay(t,id),lim=(L('title')||{}).limit;
+  return `<div class="crw" style="${st}"><div class="cr ecom ${man?'slots manual':slots?'slots':''}">
+  <div class="L bg ${slots&&!man?'slot':''}" data-l="bg" style="background:${ecomBg(o.style||t.style,v+Number(p.id))}"></div>${ai}${logo}
+  <div class="L head" data-l="headline">${head}</div>
+  ${slots?`<div class="L prod slot" data-l="product">${tok('image_link')}</div>`:`<div class="L prod" data-l="product">${garment(p)}</div>`}
+  ${slots?`<div class="L badge tokb" data-l="badge">${tok('discount')}</div>`:(p.off?`<div class="L badge" data-l="badge">-${p.off}%</div>`:'')}
+  <div class="panel"><div class="L title" data-l="title">${slots?tok('title'):esc(cut(p.title,lim))}</div>
+  <div class="L price" data-l="price">${slots?`<b>${tok('sale_price')}</b><s>${tok('price')}</s>`:(p.sale?`<b>${money(p.sale)}</b><s>${money(p.price)}</s>`:`<b>${money(p.price)}</b>`)}</div>
+  <div class="L cd" data-l="countdown">Ends in <b>02d</b><b>14h</b><b>08m</b></div>
+  <div class="L cta" data-l="cta">${esc(o.ctaText||t.ctaText||'Shop now')}</div></div>${extraHtml(t,p,slots)}</div></div>`}
+ if(t.kind==='bet'){const e=item,lab=['1','X','2'],lim=(lay(t,'teams')||{}).limit||22;
+  const team=(n,c)=>`<div class="tm"><div class="bdg" style="background:${slots?'#3a4270':c}">${slots?'':initials(n)}</div>${slots?tok('name'):esc(cut(n,lim))}</div>`;
+  return `<div class="crw" style="${st}"><div class="cr bet ${type==='banner'?'ban':''} ${man?'slots manual':slots?'slots':''}">
+  <div class="L bg ${slots&&!man?'slot':''}" data-l="bg" style="background:${stadium(e,v)}"></div>${ai}${logo}
+  <div class="L league" data-l="league">${slots?tok('competition'):esc(cut(e.comp,(lay(t,'league')||{}).limit))}</div>
+  <div class="L head" data-l="headline">${head}</div>
+  <div class="L teams" data-l="teams">${team(e.home,e.hc)}<div class="vs">v</div>${team(e.away,e.ac)}</div>
+  <div class="L ko" data-l="ko"><span>${slots?tok('start_time'):kickoff(e.start)}</span></div>
+  <div class="L odds" data-l="odds">${e.odds.map((x,i)=>`<div class="od"><small>${lab[i]}</small><b>${slots?tok('odds'):x.toFixed(2)}</b>${!slots&&e.boost[i]?'<em>BOOST</em>':''}</div>`).join('')}</div>
+  <div class="L poll" data-l="poll">Who wins?<div><span>${slots?tok('home'):esc(e.home)}</span><span>${slots?tok('away'):esc(e.away)}</span></div></div>
+  <div class="L foot" data-l="foot"><b>18+</b>Please gamble responsibly</div>${extraHtml(t,e,slots)}</div></div>`}
+ const cta=esc(o.ctaText||t.ctaText||'Shop now'),sty=o.style||t.style;
+ if(t.kind==='auto'){const x=item,f=t.feed,tm=(n,c)=>`<div class="tm"><div class="bdg" style="background:${c}">${initials(n)}</div>${esc(cut(n,18))}</div>`;
+  const fi=f==='none'?Number(x.id.split('-')[1]):0;
+  const media=f==='none'?(x.asset?`<div class="L prod" data-l="media">${assetArt('clothes',x.asset)}</div>`:''):f==='clothes'?`<div class="L prod" data-l="media">${garment(x)}</div>`:f==='casino'?`<div class="L gth" data-l="media">${gameArt(x)}</div>`:`<div class="L teams" data-l="media">${tm(x.home,x.hc)}<div class="vs">v</div>${tm(x.away,x.ac)}</div>`;
+  const bgc=f==='none'?(o.noai||o.fx===undefined?`linear-gradient(160deg,${b.color},#0c1410)`:`radial-gradient(45% 26% at ${18+fi*23%64}% ${24+fi*11%30}%,rgba(255,255,255,.38),transparent 70%),radial-gradient(60% 30% at ${80-fi*19%60}% 78%,rgba(255,255,255,.16),transparent 70%),`+ecomBg(sty,v+fi)):f==='clothes'?ecomBg(sty,v+Number(x.id)):f==='casino'?(o.fx==='gbg'?GBG[(v+Number(x.id.slice(-1)))%3]:`radial-gradient(90% 50% at 50% 40%,${x.c2}99,transparent 70%),linear-gradient(180deg,${x.c1},#0b0a1a 88%)`):stadium(x,v);
+  const sub=f==='none'?'':f==='clothes'?(x.sale?money(x.sale)+' · was '+money(x.price):money(x.price)):f==='casino'?x.provider+' · '+x.cat:kickoff(x.start);
+  return `<div class="crw" style="${st}"><div class="cr auto ${f==='clothes'||f==='none'?'':'bet'} a-${f} ${x.asset?'hasa':''} ${type==='banner'?'ban':''}">
+  <div class="L bg" data-l="bg" style="background:${bgc}"></div>${ai}${logo}<div class="L head" data-l="headline">${head}</div>${media}
+  ${f==='none'?'':`<div class="L atitle" data-l="title">${esc(cut(x.title||x.name,40))}</div><div class="L asub" data-l="sub">${esc(sub)}</div>`}<div class="L acta" data-l="cta">${cta}</div>
+  ${f==='clothes'||f==='none'?'':'<div class="L foot" data-l="foot"><b>18+</b>Please gamble responsibly</div>'}</div></div>`}
+ if(t.kind==='game'){const g=item,fit=o.fit||(fitLayer(t)||{}).fit||'tile',fullS=slots&&fit!=='tile';
+  const tile=fit==='crop'&&!slots?'':`<div class="L gth ${slots?'slot':''}" data-l="thumb">${slots?tok('thumbnail_url')+(fullS?`<small>${FITS[fit][0]}</small>`:''):gameArt(g,fit==='extend'?'fg':'')}</div>`;
+  return `<div class="crw" style="${st}"><div class="cr bet game fit-${fit} ${type==='banner'?'ban':''} ${man?'slots manual':slots?'slots':''}">
+  <div class="L bg ${slots&&!man?'slot':''}" data-l="${fit==='tile'?'bg':'thumb'}" style="background:${fit==='tile'&&o.fx==='gbg'?GBG[(v+Number(g.id.slice(-1)))%3]:`radial-gradient(90% 50% at 50% 40%,${g.c2}99,transparent 70%),linear-gradient(180deg,${g.c1},#0b0a1a 88%)`}">${fit==='tile'||slots?'':gameArt(g,fit==='extend'?'bg':'')}</div>${fullS?tile:''}${ai}${logo}
+  <div class="L head" data-l="headline">${head}</div>
+  ${fullS?'':tile}
+  <div class="L ginfo"><b data-l="gname">${slots?tok('name'):esc(cut(g.name,(lay(t,'gname')||{}).limit))}</b><span data-l="prov">${slots?tok('provider'):esc(g.provider)+' · '+g.cat}</span>${slots||g.jack?`<em data-l="jack">${slots?tok('jackpot_amount'):'Jackpot $'+g.jack.toLocaleString('en-US')}</em>`:''}</div>
+  <div class="L bcta" data-l="cta">${cta}</div>
+  <div class="L foot" data-l="foot"><b>18+</b>Please gamble responsibly</div>${extraHtml(t,g,slots)}</div></div>`}
+ if(t.kind==='ugc'){const p=item;return `<div class="crw" style="${st}"><div class="cr ugc ${man?'slots manual':slots?'slots':''}"><div class="L bg0"></div>${ai}${logo}
+  <div class="L pola"><div class="ph ${slots&&!man?'slot':''}" data-l="bg" style="background:${ecomBg(sty,v+Number(p.id))}">${slots?tok('image_link'):garment(p)}
+   <div class="tag" data-l="tag"><i></i>${slots?tok('title')+' '+tok('price'):esc(cut(p.title,22))+' · '+money(p.sale||p.price)}</div></div>
+   <div class="capt" data-l="headline">${head}</div></div>
+  <div class="L slider" data-l="slider">Love it?<div>${heart}</div></div><div class="cta2" data-l="cta">${cta}</div>${extraHtml(t,p,slots)}</div></div>`}
+ if(t.kind==='deals'){const p=item,lim=(lay(t,'title')||{}).limit;return `<div class="crw" style="${st}"><div class="cr ecom deals ${man?'slots manual':slots?'slots':''}">
+  <div class="L bg ${slots&&!man?'slot':''}" data-l="bg" style="background:${ecomBg(sty,v+Number(p.id))}"></div>${ai}${logo}
+  <div class="L head" data-l="headline">${head}</div><div class="L off" data-l="badge">${slots?tok('discount'):'-'+p.off+'%'}</div>
+  ${slots?`<div class="L prod slot" data-l="product">${tok('image_link')}</div>`:`<div class="L prod" data-l="product">${garment(p)}</div>`}
+  <div class="panel"><div class="L title" data-l="title">${slots?tok('title'):esc(cut(p.title,lim))}</div>
+  <div class="L price" data-l="price">${slots?`<b>${tok('sale_price')}</b><s>${tok('price')}</s>`:`<b>${money(p.sale||p.price)}</b>${p.sale?`<s>${money(p.price)}</s>`:''}`}</div>
+  <div class="L promo" data-l="promo">Promo code <b>HOT10</b></div><div class="L cd" data-l="countdown">Ends in <b>02d</b><b>14h</b><b>08m</b></div>
+  <div class="L cta" data-l="cta">${cta}</div></div>${extraHtml(t,p,slots)}</div></div>`}
+ if(t.kind==='look'){const ps=item.parts;return `<div class="crw" style="${st}"><div class="cr look ${man?'slots manual':slots?'slots':''}">
+  <div class="L bg ${slots&&!man?'slot':''}" data-l="bg" style="background:${ecomBg(sty,v+Number(ps[0].id))}"></div>${ai}${logo}<div class="L head" data-l="headline">${head}</div>
+  ${ps.map((p,i)=>`<div class="L pc pc${i}" data-l="pieces">${slots?`<div class="sb">${tok('image_link')}</div>`:garment(p)}<div class="tag" data-l="tags"><i></i>${slots?tok('title')+' '+tok('price'):esc(cut(p.title,20))+' · '+money(p.sale||p.price)}</div></div>`).join('')}
+  <div class="cta" data-l="cta">${cta}</div>${extraHtml(t,null,slots)}</div></div>`}
+ if(t.kind==='boost'){const e=item,i=Math.max(0,e.boost.indexOf(true)),sel=i===1?'Draw':(i===0?e.home:e.away)+' to win',lim=(lay(t,'teams')||{}).limit||22;
+  const team=(n,c)=>`<div class="tm"><div class="bdg" style="background:${slots?'#3a4270':c}">${slots?'':initials(n)}</div>${slots?tok('name'):esc(cut(n,lim))}</div>`;
+  return `<div class="crw" style="${st}"><div class="cr bet boost ${type==='banner'?'ban':''} ${man?'slots manual':slots?'slots':''}">
+  <div class="L bg ${slots&&!man?'slot':''}" data-l="bg" style="background:${stadium(e,v)}"></div>${ai}${logo}
+  <div class="L league" data-l="league">${slots?tok('competition'):esc(cut(e.comp,(lay(t,'league')||{}).limit))}</div><div class="L head" data-l="headline">${head}</div>
+  <div class="L match" data-l="teams">${slots?tok('event_name'):esc(e.name)}</div><div class="L teams" data-l="teams">${team(e.home,e.hc)}<div class="vs">v</div>${team(e.away,e.ac)}</div>
+  <div class="L pick" data-l="pick"><small>${slots?tok('selection_name'):esc(sel)}</small><div>${slots?`<s>${tok('previous')}</s><b>${tok('odds')}</b>`:`${e.prev[i]?`<s>${e.prev[i].toFixed(2)}</s>`:''}<b>${e.odds[i].toFixed(2)}</b>`}</div><em>BOOST</em></div>
+  <div class="L ko" data-l="ko"><span>${slots?tok('start_time'):kickoff(e.start)}</span></div><div class="L bcta" data-l="cta">${cta}</div>
+  <div class="L foot" data-l="foot"><b>18+</b>Please gamble responsibly</div>${extraHtml(t,e,slots)}</div></div>`}
+ // blank template made from a library asset or a story
+ const p=t.src||PRODUCTS[0];
+ return `<div class="crw" style="${st}"><div class="cr ecom"><div class="L bg" data-l="bg" style="background:${ecomBg(t.style||'warm',Number(p.id))}"></div>
+  <div class="L prod" data-l="bg" style="top:30cqw">${garment(p)}</div>${extraHtml(t,item,slots)}</div></div>`;
+}
+const fitW=(ratio,h)=>{const [a,b]=ratio.split('/').map(Number);return `min(100%,${Math.round(h*a/b)}px)`};
+const sample=t=>{const l=tItems(t);return l[(t.si||0)%l.length]};
+
+/* ---------- shell ---------- */
+const S={tab:'assets',ts:null,cs:null,drafts:[]};
+function toast(m){const el=$('#toast');el.innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>el.innerHTML='',2600)}
+function openModal(html){$('#modal').innerHTML=`<div class="modal" data-close="1"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function closeModal(){$('#modal').innerHTML=''}
+$('#modal').addEventListener('click',e=>{if(e.target.dataset.close)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)closeModal()});
+function setHash(h){if(location.hash!=='#'+h){try{history.replaceState(null,'','#'+h)}catch(_){location.hash=h}}}
+
+function renderLibrary(){
+ setHash(S.tab==='templates'?'templates':'assets');
+ $('#nav-tpl').classList.toggle('on',S.tab==='templates');$('#nav-lib').classList.toggle('on',S.tab!=='templates');
+ const assets=[0,12,6,18,14,11,19,2].map((i,k)=>({p:PRODUCTS[i],ai:k%3===1,k}));
+ $('#main').innerHTML=`<header class="top"><h1>Asset Library</h1><div class="acts">
+  <button class="btn" data-soon="1">${ico('upload')}Upload</button><button class="btn" data-soon="1">Import</button>
+  <button class="btn" data-soon="1">${ico('spark')}Generate with AI</button><button class="btn pri" id="open-cs">${ico('send')}Content Studio</button></div></header>
+ <div class="tabs" role="tablist"><button role="tab" class="${S.tab==='assets'?'on':''}" data-tab="assets">Assets</button>
+  <button role="tab" class="${S.tab==='templates'?'on':''}" data-tab="templates">Templates <span class="chip">New</span></button></div>
+ <div class="pad">${S.tab==='assets'?`
+  <div class="filters"><span class="pill">All assets</span><span class="pill">Source</span><span class="pill">Orientation</span><span class="pill">Created by</span></div>
+  <div class="grid">${assets.map(a=>`<div class="card"><div class="thumb" style="background:${ecomBg(a.ai?'city':'studio',a.k)}"><div style="width:70%">${garment(a.p)}</div></div>
+   <div class="hov"><button class="btn sm" data-totpl="${a.p.id}">${ico('layers')}Turn into template</button></div>
+   <div class="meta"><b>${esc(a.p.title)}</b><span>3:4 ratio · ${a.ai?'AI generated':'Product'}</span></div></div>`).join('')}</div>`
+ :`<div class="vhead0"><p class="note">A template is content with slots. Feed fields fill the text, the library or AI fills the background, and Studio interactives stay bound to the feed.</p><button class="btn sm" id="new-tpl">${ico('plus')}New template</button></div>
+  ${VERTICALS.map(v=>{const list=TEMPLATES.map((t,i)=>[t,i]).filter(x=>x[0].vertical===v.name);return list.length?`<section class="vsec"><h3 class="vhead">${v.name}<span>${list.length} template${list.length>1?'s':''} · ${v.sub}</span></h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${list.map(([t,i])=>`<button class="card tcard" data-open="${i}">
+   <div class="thumb">${creative(t,sample(t),{w:fitW(t.ratio,272)})}</div>
+   <div class="meta"><b>${esc(t.name)}</b><span>${Object.keys(t.types).map(x=>x[0].toUpperCase()+x.slice(1)).join(' and ')} · ${FEEDS[t.feed]?FEEDS[t.feed].name:'No feed'}</span>
+   <span>${t.layers.filter(l=>l.role==='feed'||(l.role==='int'&&(l.binds||[]).some(b=>!/^(Fixed|Schedule|Pick)/.test(b[1])))).length} feed-bound layers · ${(n=>n+' interactive'+(n===1?'':'s'))(t.layers.filter(l=>l.role==='int').length)}</span></div></button>`).join('')}</div></section>`:''}).join('')}`}</div>`;
+}
+$('#main').addEventListener('click',e=>{const b=e.target.closest('button,[data-tab]');if(!b)return;
+ if(b.dataset.tab){S.tab=b.dataset.tab;renderLibrary()}
+ else if(b.dataset.soon)toast('Already live in Asset Library. Not part of this prototype.');
+ else if(b.id==='open-cs')openCS();
+ else if(b.dataset.open)openStudio(clone(TEMPLATES[+b.dataset.open]),+b.dataset.open);
+ else if(b.dataset.totpl)openStudio(blankTpl(PRODUCTS.find(p=>p.id===b.dataset.totpl),'media file'),-1);
+ else if(b.id==='new-tpl')openModal(`<h2>New template</h2><p class="note">Start from content you already have. You mark its layers as slots in the next step.</p>
+  <div class="ilist"><button data-new="media">From a media file<span>Pick an image or video from Asset Library</span></button><button data-new="story">From an existing story<span>Pick a story from Story Bar</span></button></div>`);
+});
+$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(!b)return;closeModal();openStudio(blankTpl(PRODUCTS[b.dataset.new==='story'?14:6],b.dataset.new==='story'?'story':'media file'),-1)});
+$('#nav-lib').onclick=()=>{S.tab='assets';renderLibrary()};$('#nav-tpl').onclick=()=>{S.tab='templates';renderLibrary()};$('#nav-cs').onclick=()=>openCS();
+const blankTpl=(p,from)=>({id:'t'+Date.now(),kind:'blank',name:'Untitled template',vertical:'Shopping',feed:'clothes',types:{story:['9/20','9/18'],banner:['16/9','2/1','4/3']},type:'story',ratio:'9/20',src:p,style:'warm',from,
+ layers:[{id:'bg',name:'Background ('+from+')',role:'fixed',note:'The content you started from. Change the role to fill it per item instead.'}]});
+
+/* ---------- Template Studio ---------- */
+function openStudio(t,idx){S.ts={t,idx,mode:t.kind==='blank'?'preview':'slots',item:t.si||0,sel:null};setHash('template-studio');renderStudio()}
+function renderStudio(){
+ const s=S.ts,t=s.t,items=tItems(t),it=items[s.item%items.length],types=Object.keys(t.types);
+ const vis=t.layers.filter(l=>!l.only||l.only===t.type);
+ const maxH=t.type==='banner'?360:600;
+ $('#overlay').innerHTML=`<div class="full"><div class="fbar"><button class="x" id="ts-x" aria-label="Close">${ico('x')}</button>
+  <div class="ttl">${ico('layers')}Template Studio <span>/ ${esc(t.name)}</span></div>
+  <button class="btn" id="ts-use">${ico('send')}Use in Content Studio</button><button class="btn pri" id="ts-save">Save template</button></div>
+ <div class="ts"><aside aria-label="Layers"><div class="sec">Layers</div>
+  ${vis.map(l=>{const r=ROLE[l.role];return `<button class="lay ${s.sel===l.id?'on':''}" data-sel="${l.id}">${ico(r[2])}<b>${esc(l.name)}</b><span class="chip ${r[1]}">${r[0]}</span></button>`}).join('')}
+  <div class="sec">Add a block</div>
+  <button class="blk" data-add="text"><i style="background:var(--feed-s);color:var(--feed)">${ico('text')}</i><span><b>Text block</b><span>Fixed text or a feed field</span></span></button>
+  <button class="blk" data-add="image"><i style="background:var(--ai-s);color:var(--brand)">${ico('image')}</i><span><b>Image block</b><span>Library, feed image or AI</span></span></button>
+  <button class="blk" data-add="int"><i style="background:var(--int-s);color:var(--int)">${ico('cursor')}</i><span><b>Interactive</b><span>Any interactive from Studio</span></span></button>
+ </aside>
+ <div class="ts-mid"><div class="ts-tools"><div class="seg" role="group" aria-label="Canvas view"><button class="${s.mode==='slots'?'on':''}" data-mode="slots">Slots</button><button class="${s.mode==='preview'?'on':''}" data-mode="preview">Preview with feed data</button></div>
+  ${s.mode==='preview'?`<span class="step"><button data-step="-1" aria-label="Previous item">‹</button>${unitOf(t)} ${s.item%items.length+1} of ${items.length}<button data-step="1" aria-label="Next item">›</button></span>`:'<span class="note">Click a layer to set what fills it</span>'}</div>
+  <div class="ts-canvas" id="ts-canvas">${creative(t,it,{slots:s.mode==='slots',w:fitW(t.ratio,t.type==='banner'?maxH:Math.min(maxH,Math.max(380,innerHeight-190))),v:1})}</div></div>
+ <aside aria-label="Settings">${s.sel?layerPanel(t,lay(t,s.sel)):framePanel(t,types)}</aside></div></div>`;
+ if(s.sel){const el=$(`#ts-canvas [data-l="${s.sel}"]`);if(el)el.classList.add('sel')}
+}
+function framePanel(t,types){const b=BRAND[t.feed],rec=REC[t.type];
+ return `<div class="sec">Template</div><div class="fld"><label for="ts-name">Name</label><input id="ts-name" value="${esc(t.name)}"></div>
+ <div class="fld"><span class="lab">Content type</span><div class="seg" style="align-self:flex-start">${types.map(x=>`<button class="${t.type===x?'on':''}" data-type="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div></div>
+ <div class="fld"><span class="lab">Ratio</span><div class="ratios">${t.types[t.type].map(r=>`<button class="${t.ratio===r?'on':''}" data-ratio="${r}">${r.replace('/',':')}${r===rec.r?'<small>Recommended</small>':`<small style="color:var(--muted)">${RATIO_PX[r]}</small>`}</button>`).join('')}</div></div>
+ <div class="hint">${rec.txt}</div>
+ <div class="sec">Data</div><div class="fld"><label for="ts-feed">Feed</label><select id="ts-feed">${Object.entries(FEEDS).filter(([k,f])=>!f.hidden).map(([k,f])=>`<option value="${k}" ${k===t.feed?'selected':''} ${t.kind!=='blank'&&k!==t.feed?'disabled':''}>${f.name} (${f.items().length} ${f.unit}s)</option>`).join('')}</select></div>
+ <p class="note" style="margin-bottom:12px">Feed slots always show the feed's current value.${t.need?(t.need==='sale'?' Only products with a sale price are used.':' Only events with boosted odds are used.'):''}${t.group?' Each story takes 3 products.':''}</p>
+ <div class="sec">Brand Kit</div><div class="kit"><b>${esc(b.name)}</b><i style="background:${b.color}"></i>${b.font} · ${b.corner}</div>
+ <p class="note" style="margin-top:6px">Logo, fonts, colours and corner style are applied automatically.</p>
+ <div class="sec">Slots</div><div class="kit">${Object.entries(ROLE).map(([k,r])=>{const n=t.layers.filter(l=>l.role===k).length;return n?`<span class="chip ${r[1]}">${n} ${r[0]}</span>`:''}).join('')}</div>`}
+function layerPanel(t,l){const r=ROLE[l.role],locked=l.role==='brand'||l.id==='foot',F=FEEDS[t.feed].fields;
+ let h=`<div class="sec">Layer</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px"><b>${esc(l.name)}</b><button class="btn sm ghost" data-sel="">Done</button></div>
+ <div class="fld"><label for="lp-role">Filled by</label><select id="lp-role" ${locked?'disabled':''}>${Object.entries(ROLE).map(([k,x])=>`<option value="${k}" ${k===l.role?'selected':''}>${x[0]}</option>`).join('')}</select></div>`;
+ if(l.role==='feed')h+=`<div class="fld"><label for="lp-field">Feed field</label><select id="lp-field">${F.map(f=>`<option ${f===l.field?'selected':''}>${f}</option>`).join('')}</select></div>
+  ${l.limit!=null||l.custom?`<div class="fld"><label for="lp-limit">Character limit</label><input id="lp-limit" type="number" min="5" max="120" value="${l.limit||40}"></div><p class="note" style="margin:-6px 0 12px">Longer text is cut with an ellipsis.</p>`:''}
+  <div class="fld"><label for="lp-fb">If the field is empty</label><select id="lp-fb">${['Hide layer','Skip this item','Show price only','Show fixed text'].map(f=>`<option ${f===l.fallback?'selected':''}>${f}</option>`).join('')}</select></div>`;
+ if(l.role==='feed'&&l.fit)h+=`<div class="fld"><label for="lp-fit">Fit, when the image ratio differs from the frame</label><select id="lp-fit">${Object.entries(FITS).map(([k,x])=>`<option value="${k}" ${k===l.fit?'selected':''}>${x[0]}</option>`).join('')}</select></div><p class="note" style="margin:-6px 0 12px">${FITS[l.fit][1]}${l.fit==='extend'?' Content Studio shows these credits before creating and offers Crop as a free switch.':''}</p>`;
+ else if(l.role==='feed'&&/image_link/.test(l.field||'')&&!l.custom)h+=`<p class="note" style="margin-bottom:12px"><b>Fit:</b> not needed here. Background Remove makes a cutout, so the ratio of the feed image does not matter.</p>`;
+ if(l.role==='ai')h+=`<div class="fld"><label for="lp-tool">Tool</label><select id="lp-tool">${['Background change','Image to video','Lookbook','UGC Creative','Text to image','Text to video'].map(f=>`<option ${f===l.tool?'selected':''}>${f}</option>`).join('')}</select></div>
+  <div class="fld"><label for="lp-prompt">Default prompt</label><textarea id="lp-prompt">${esc(l.prompt||'')}</textarea></div>
+  <p class="note">The Content Studio prompt is added on top of this. Results are saved to Asset Library and linked to the ${FEEDS[t.feed].unit}.</p>`;
+ if(l.role==='lib')h+=`<p class="note">Picks an existing asset linked to the ${FEEDS[t.feed].unit}. Falls back to the feed image when there is none.</p>`;
+ if(l.role==='int')h+=`<div class="fld"><span class="lab">Interactive</span><b>${esc(l.itype||'Button')}</b></div><div class="sec">Bound to feed</div>
+  ${(l.binds||[['Text','Fixed text']]).map(b=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(b[0])}</span><span class="chip feed">${esc(b[1])}</span></div>`).join('')}`;
+ if(l.role==='camp')h+=`<div class="fld"><label for="lp-text">Default text</label><input id="lp-text" value="${esc(l.text||t.headline)}"></div><p class="note">Content Studio replaces this with the headline from the prompt.</p>`;
+ if(l.role==='brand')h+=`<p class="note">Comes from Brand Kit and is locked in templates.</p>`;
+ if(l.note)h+=`<div class="hint" style="margin-top:12px">${esc(l.note)}</div>`;
+ if(l.custom)h+=`<button class="btn sm" data-del="${l.id}" style="margin-top:8px">Remove layer</button>`;
+ return h}
+$('#overlay').addEventListener('click',e=>{const s=S.ts;if(!s||!$('.ts'))return;const t=s.t,b=e.target.closest('button'),hit=e.target.closest('#ts-canvas [data-l]');
+ if(hit&&!b){s.sel=hit.dataset.l;return renderStudio()}
+ if(!b){if(e.target.closest('#ts-canvas')){s.sel=null;renderStudio()}return}
+ if(b.id==='ts-x'){S.ts=null;$('#overlay').innerHTML='';return renderLibrary()}
+ if(b.id==='ts-save'||b.id==='ts-use'){if(s.idx>=0)TEMPLATES[s.idx]=t;else{TEMPLATES.push(t);s.idx=TEMPLATES.length-1}
+  if(b.id==='ts-use'){S.ts=null;$('#overlay').innerHTML='';return openCS(t.id)}
+  S.ts=null;$('#overlay').innerHTML='';S.tab='templates';renderLibrary();return toast('Template saved')}
+ if('sel' in b.dataset){s.sel=b.dataset.sel||null}
+ else if(b.dataset.mode)s.mode=b.dataset.mode;
+ else if(b.dataset.step){const n=tItems(t).length;s.item=(s.item+ +b.dataset.step+n)%n}
+ else if(b.dataset.type){t.type=b.dataset.type;t.ratio=REC[t.type].r;if(s.sel&&lay(t,s.sel).only&&lay(t,s.sel).only!==t.type)s.sel=null}
+ else if(b.dataset.ratio)t.ratio=b.dataset.ratio;
+ else if(b.dataset.del){t.layers=t.layers.filter(l=>l.id!==b.dataset.del);s.sel=null}
+ else if(b.dataset.add==='int')return openModal(`<h2>Add an interactive</h2><p class="note">Every interactive from Studio can be used. Its text, price and link fields can be bound to feed fields.</p><div class="ilist">${INTERACTIVES.map((x,i)=>`<button data-int="${i}">${x[0]}<span>${x[1]}</span></button>`).join('')}</div>`);
+ else if(b.dataset.add){const id='c'+Date.now();t.layers.push(b.dataset.add==='text'?{id,name:'Text block',role:'feed',field:FEEDS[t.feed].fields[0],limit:40,custom:1}:{id,name:'Image block',role:'lib',custom:1});s.sel=id}
+ renderStudio()});
+$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-int]');if(!b||!S.ts)return;const x=INTERACTIVES[+b.dataset.int],id='c'+Date.now();
+ S.ts.t.layers.push({id,name:x[0],role:'int',itype:x[0],binds:[[x[1],'Pick a feed field']],custom:1});S.ts.sel=id;closeModal();renderStudio()});
+$('#overlay').addEventListener('change',e=>{const s=S.ts;if(!s||!$('.ts'))return;const t=s.t,l=s.sel&&lay(t,s.sel),v=e.target.value;
+ switch(e.target.id){case 'ts-name':t.name=v||'Untitled template';break;case 'ts-feed':t.feed=v;t.vertical=v==='clothes'?'Shopping':'iGaming';s.item=0;t.layers.forEach(x=>{if(x.custom&&x.role==='feed')x.field=FEEDS[v].fields[0]});break;
+  case 'lp-role':l.role=v;if(v==='feed'&&!l.field)l.field=FEEDS[t.feed].fields[0];if(v==='ai'&&!l.tool){l.tool='Background change';l.prompt='Lifestyle scene that suits the product.'}break;
+  case 'lp-field':l.field=v;break;case 'lp-limit':l.limit=Math.max(5,+v||40);break;case 'lp-fb':l.fallback=v;break;case 'lp-fit':l.fit=v;break;case 'lp-tool':l.tool=v;break;case 'lp-prompt':l.prompt=v;return;
+  case 'lp-text':l.text=v;t.headline=v;break;default:return}
+ renderStudio()});
+
+/* ---------- Content Studio (scripted conversation) ---------- */
+let C=null,D=null;
+const TPL_EX={ecom:['Stories for a Black Friday story group, animate each product','Stories for the most discounted products','Stories, place the product in a lifestyle scene'],
+ ugc:['Stories for all selected products','Stories, customer-style photos at home in natural light'],
+ deals:['Stories for all selected products','Stories for the most discounted products, create a short zoom-in video'],
+ look:['Stories for all selected products','Stories, show each look on a model walking in the city'],
+ bet:['Banners for all selected matches','Stories, animate the team badges','Stories for Saturday matches'],
+ boost:['Banners for every boosted match','Stories for every boosted match, turn the team badges into 3D crests'],
+ game:['Stories, animate each slot thumbnail','Banners for jackpot games'],
+ gfull:['Stories for all selected games','Stories for jackpot games, create a short zoom-in video'],
+ 'auto-clothes':['Stories for the most discounted products, animate each product','Banners, place the product in a lifestyle scene'],
+ 'auto-betting':['Banners for Saturday matches','Stories, animate the team badges'],
+ 'auto-casino':['Stories, animate each slot thumbnail','Banners for jackpot games'],
+ 'auto-none':['Stories for a winter sale, snowy scene with warm lights','Banners for free delivery week, a short looping video of confetti','Stories announcing our new app, abstract shapes in the brand colours']};
+const tplExamples=t=>TPL_EX[t.id]||TPL_EX[t.kind]||[`${Object.keys(t.types)[0]==='story'?'Stories':'Banners'} for all selected ${FEEDS[t.feed].unit}s`];
+const plural=(n,w)=>n+' '+(n===1?w:(w==='story'?'stories':w+'s'));
+const tplOf=()=>C&&TEMPLATES.find(t=>t.id===C.a.tpl);
+const RECIPES={clothes:[
+ {id:'anim',label:'Animate the product',kind:'Video',tool:'Image to Video',cr:7,to:'Product image'},
+ {id:'spin',label:'Turn the model around',kind:'Video',tool:'180 Showcase',cr:13,to:'Product image'},
+ {id:'bgc',label:'New scene behind the product',kind:'Image',tool:'Background change',cr:1,to:'Background'},
+ {id:'zoom',label:'Zoom-in video',kind:'Video',tool:'Image to Video',cr:7,to:'Product image'},
+ {id:'model',label:'Put it on a model',kind:'Video',tool:'Lookbook',cr:13,to:'Product image'},
+ {id:'ugc',label:'Customer-style photo',kind:'Image',tool:'UGC Creative',cr:3,to:'Product image'}],
+ betting:[
+ {id:'stad',label:'Stadium background',kind:'Image',tool:'Text to image',cr:1,src:'col',to:'Background'},
+ {id:'badge',label:'Animate the team badges',kind:'Video',tool:'Image to Video',cr:7,to:'Teams'},
+ {id:'crest',label:'Turn the badges into 3D crests',kind:'Image',tool:'Restyle',cr:1,to:'Teams'},
+ {id:'vidbg',label:'Moving stadium background',kind:'Video',tool:'Text to Video',cr:10,src:'col',to:'Background'}],
+ none:[
+ {id:'t2i',label:'Image from your prompt',kind:'Image',tool:'Text to Image',cr:1,to:'Background'},
+ {id:'t2v',label:'Video from your prompt',kind:'Video',tool:'Text to Video',cr:10,to:'Background'}],
+ casino:[
+ {id:'anim',label:'Animate the thumbnail',kind:'Video',tool:'Image to Video',cr:7,to:'Game thumbnail'},
+ {id:'zoom',label:'Zoom-in video',kind:'Video',tool:'Image to Video',cr:7,to:'Game thumbnail'},
+ {id:'gbg',label:'New background behind the thumbnail',kind:'Image',tool:'Background change',cr:1,to:'Background'}]};
+const NONE={id:'none',label:'No AI media',kind:'None',tool:'',cr:0};
+const curNone=()=>(C?C.a.feed:D?D.feed:'')==='none';
+const isMan=x=>!!(x&&(x.manual||(x.parts&&x.parts[0].manual)));
+const emptyCount=(T,x)=>manualTokens(T,x).filter(t=>!(x.vals||{})[t.key]).length;
+const curKey=()=>{const a=C?C.a:D;return a?rkey(a):''};
+const PICKS=(T,type)=>(F=>F==='none'?[['A snowy winter scene with warm lights','t2i'],['Abstract shapes in the brand colours','t2i'],['A short looping video of confetti falling','t2v'],['A clean studio shot of a gift box on a table','t2i']]:F==='clothes'?[...(T.kind==='ugc'?[['Make a customer-style photo at home, natural light','ugc']]:T.kind==='look'?[['Show all three on a model walking in the city','model']]:[]),
+  ['Animate this product','anim'],['Turn the model 360 degrees','spin'],['Place the product in a lifestyle scene','bgc'],['Create a short zoom-in video','zoom']]
+ :F==='casino'?[['Animate this slot thumbnail','anim'],['Create a short zoom-in video','zoom'],...(C&&fitOf(C.a,T)!=='tile'?[]:[['Add a neon casino background behind the thumbnail','gbg']])]
+ :[[`Add a stadium background to this match ${type}`,'stad'],['Animate the team badges','badge'],['Turn the team badges into 3D crests','crest'],['Create a short floodlight sweep video','vidbg']])(curKey()||T.feed);
+const rkey=a=>a.rkey||a.feed;
+const recOf=a=>a.rec?(a.rec==='none'?NONE:(RECIPES[rkey(a)]||[]).find(r=>r.id===a.rec)):null;
+const mediaWord=(r,n)=>(r.kind==='Video'?'video':'image')+(n===1?'':'s');
+const credits=n=>n+' credit'+(n===1?'':'s');
+const isAssets=()=>{const a=C?C.a:D;return !!(a&&a.rkey)};
+const srcText=(T,R)=>isAssets()?(T.group?'The 3 assets of each look':'Each selected asset'):T.feed==='none'||curNone()?'Your prompt only':T.feed==='clothes'?(T.group?'The 3 feed images of each look':"Each product's feed image"):T.feed==='casino'?"Each game's thumbnail":R&&R.src==='col'?'Team colours from the feed':'Team badges from the feed';
+const srcField=(T,R)=>isAssets()?'Asset Library':T.feed==='none'||curNone()?'no feed image':T.feed==='clothes'?'image_link':T.feed==='casino'?'thumbnail_url':R&&R.src==='col'?'participants':'participants.logo_url';
+const fxOpts=R=>R?{fx:R.id,vid:R.kind==='Video',noai:R.id==='none'}:{};
+const styleHit=t=>{const s=styleFromPrompt(t);return s==='warm'&&!/warm|beige|cosy|cozy|home|window|bedroom|natural|selfie/.test(t.toLowerCase())?null:s};
+const pvStyle=(a,T)=>{const R=recOf(a);return (R&&R.id!=='none'&&a.bg&&styleHit(a.bg))||T.style};
+const fitOf=(a,T)=>fitLayer(T)&&a.feed!=='none'?(a.fit||fitLayer(T).fit):null;
+const itFit=(a,T,x)=>fitOf(a,T)?((a.fits&&a.fits[x.id])||fitOf(a,T)):null;
+const fitWord=(f,r)=>f==='extend'?`Extended with AI to ${r.replace('/',':')}`:f==='crop'?`Cropped to fill ${r.replace('/',':')}`:'Kept as a tile';
+const itR=(a,x)=>{const p=a.per&&a.per[x.id];return p?(p.rec==='none'?NONE:RECIPES[rkey(a)].find(r=>r.id===p.rec)):recOf(a)};
+const itBg=(a,x)=>{const p=a.per&&a.per[x.id];return p?p.bg||null:a.bg};
+const itOpts=(a,T,x)=>{const R=itR(a,x),bg=itBg(a,x);return {style:(R&&R.id!=='none'&&bg&&styleHit(bg))||T.style,...fxOpts(R),fit:itFit(a,T,x)||(a.feed==='none'?'tile':undefined),manual:a.feed==='none'&&!T.auto}};
+const perCount=a=>a.items&&a.per?a.items.filter(x=>a.per[x.id]).length:0;
+const mediaCredits=a=>(a.items||[]).reduce((s,x)=>s+(itR(a,x)||NONE).cr,0);
+const fitCount=(a,T)=>(a.items||[]).filter(x=>itFit(a,T,x)==='extend').length;
+const runCredits=(a,T)=>mediaCredits(a)+fitCount(a,T||TEMPLATES.find(t=>t.id===a.tpl));
+const rowThumb=(feed,x)=>feed==='none'?`<span style="background:var(--soft);color:var(--brand-d);width:100%;height:100%;display:grid;place-items:center">${x.id.split('-')[1]}</span>`:feed==='clothes'?garment(x.parts?x.parts[0]:x):feed==='casino'?gameArt(x):`<span style="background:linear-gradient(90deg,${x.hc} 50%,${x.ac} 50%);width:100%;height:100%;display:grid;place-items:center">${initials(x.home)[0]}${initials(x.away)[0]}</span>`;
+function recFromText(t,feed,open){const no=open&&/^(no|none|skip)\b|no ai|as is/.test(t)?'none':null;
+ if(feed==='none')return /\bvideo\b|animat|\bloop/.test(t)?'t2v':!open?null:no||'t2i';
+ if(feed==='clothes')return /\b360\b|\bspin|turn(s|ing)? (the |it |them |each |this )?(model|product|around)|model turn/.test(t)?'spin':/on a model|lookbook|worn by|model wear/.test(t)?'model':/zoom/.test(t)?'zoom':/animat|\bmotion\b/.test(t)?'anim':/customer[- ]style/.test(t)?'ugc':/lifestyle|in a [\w ]*scene/.test(t)?'bgc':!open?null:no||(/ugc|customer|selfie/.test(t)?'ugc':/video|clip/.test(t)?'anim':'bgc');
+ if(feed==='casino')return /zoom/.test(t)?'zoom':/animat|\bmotion\b/.test(t)?'anim':!open?null:no||(/video|clip/.test(t)||(C&&fitOf(C.a,tplOf())!=='tile')?'anim':'gbg');
+ return /\b3d\b|crest|metal/.test(t)?'crest':/badge|logo|animat/.test(t)?'badge':!open?null:no||(/drone|sweep|moving|video|clip/.test(t)?'vidbg':'stad')}
+function setMedia(txt,rec){const a=C.a,T=tplOf();a.rec=rec||recFromText(txt.toLowerCase(),rkey(a),true);const R=recOf(a);
+ if(R.id==='none'){a.bg=null;return}
+ a.bg=txt;C.pre=`${R.tool} makes ${R.kind==='Video'?'a 5 second video':'an image'} per ${unitOf(T)} from ${srcText(T,R).toLowerCase().replace(/^each /,'its ').replace(/^the 3 feed images of each look/,'its 3 feed images').replace(/'s /,' ').replace(/^its (product|game) /,'its ').replace(/^your prompt only/,'your prompt')} and puts it in the ${R.to} layer: ${credits(R.cr)} each.`}
+const sortPool=(feed,list)=>feed==='clothes'?[...list].sort((x,y)=>y.off-x.off||x.price-y.price):feed==='casino'||feed==='none'?[...list]:[...list].sort((x,y)=>x.start.localeCompare(y.start));
+const CTAI={clothes:{id:'{guid}',app:'alderwren://product/',def:"Each product's link from the feed (template default)",web:'https://example.com/black-friday',lab:"each product's link from the feed"},betting:{id:'{event_id}',app:'brightline://event/',def:'Bet-slip link from the feed (template default)',web:'https://example.com/football',lab:'bet-slip link from the feed'},none:{id:'',app:'alderwren://sale',def:'',web:'https://example.com/sale',lab:''},casino:{id:'{game_id}',app:'brightline://casino/play/',def:"Each game's launch link from the feed (template default)",web:'https://example.com/casino/new',lab:"each game's launch link from the feed"}};
+function openCS(tplId){return tplId===undefined?renderPick():startCS(tplId)}
+function startCS(tplId,src){const t=tplId&&TEMPLATES.find(x=>x.id===tplId);
+ C={a:{type:null,tpl:null,feed:null,pool:null,src:null,items:null,count:null,ratio:null,bg:null,tool:null,rec:null,scope:null,per:{},fit:null,brand:null,audience:null,schedule:null,name:null,cta:null},msgs:[],ask:null,pre:''};
+ C.noTpl=!t;C.sel={tpl:t?t.id:null};C.src=src||{mode:'feed',feed:t?t.feed:'',col:'',ids:null,assets:[]};setHash('content-studio');applySource();renderCS()}
+const hasImg=t=>!t||manualTokens(t,mkItems(t,blanks(t))[0]).some(x=>x.img);
+function applySource(){const a=C.a,s=C.src,tid=C.sel.tpl,T0=tid&&TEMPLATES.find(x=>x.id===tid),was=(a.tpl||'')+'|'+(a.feed||'')+'|'+(a.rkey||''),started=C.ask&&C.ask!=='start';
+ Object.assign(a,{pool:null,items:null,count:null,autoCount:0,sorted:0,noted:0,fixed:0,fits:{},per:{},scope:null,avail:0});C.ready=true;C.srcNote='';
+ if(s.mode==='feed'){if(!s.feed){C.ready=false;a.tpl=tid;a.feed=T0?T0.feed:null;a.rkey=null;C.feedLabel=''}
+  else{const f=FEEDS[s.feed],all=colItems(s.feed,s.col),pick=s.ids?all.filter(x=>s.ids.includes(x.id)):all,cn=s.col&&f.cols.find(c=>c.id===s.col).name;
+   a.tpl=tid||'auto-'+s.feed;a.feed=s.feed;a.rkey=null;a.pool=pick;a.src=pick.length<all.length?`${pick.length} chosen from ${cn||f.name}`:cn||'Whole feed';C.feedLabel=f.name+(cn?' · '+cn.split(',')[0]:'');
+   C.from=`<b>${f.name}</b>${cn?`, the "${esc(cn)}" collection`:''} (${pick.length<all.length?`${pick.length} of ${all.length} ${f.unit}s selected`:`all ${all.length} ${f.unit}s`})`;if(!pick.length){C.ready=false;C.srcNote=`Select at least one ${f.unit}.`}}}
+ else if(s.mode==='assets'){const T=T0||TEMPLATES.find(x=>x.id==='auto-none'),lib=libAssets(T.feed),as=s.assets.map(id=>lib.find(p=>p.id===id)).filter(Boolean);a.tpl=T.id;a.feed='none';a.rkey=T.feed==='casino'?'casino':'clothes';C.feedLabel='Asset Library';
+  let items=[];if(T0){const base=mkItems(T,blanks(T)),keys=manualTokens(T,base[0]).filter(x=>x.img).map(x=>x.key),per=keys.length||1,n=Math.floor(as.length/per);
+    items=base.slice(0,n).map((it,i)=>{const o={...it,vals:{}};keys.forEach((k,q)=>o.vals[k]=as[i*per+q].id);if(per===1)o.title=o.name=as[i].title||as[i].name;return o});
+    if(!n){C.ready=false;C.srcNote=as.length?`${esc(T.name)} needs ${per} assets per item.`:'Choose assets to continue.'}}
+  else{items=as.map((p,i)=>({id:'free-'+(i+1),title:p.title||p.name,asset:p.id,col:[]}));if(!as.length){C.ready=false;C.srcNote='Choose assets to continue.'}}
+  if(C.ready){a.items=items;a.pool=items;a.fixed=1;a.sorted=1;a.count=items.length;a.avail=items.length;a.src=`${as.length} asset${as.length===1?'':'s'} from Asset Library`}}
+ else{const T=T0||TEMPLATES.find(x=>x.id==='auto-none');a.tpl=T.id;a.feed='none';a.rkey=null;a.pool=T0?blanks(T):FREE;a.sorted=1;a.src=T0?'Fields filled in by hand':'Prompt only';C.feedLabel='None'}
+ const T=tplOf();if(T){if(a.type&&!T.types[a.type])a.type=null;if(!a.type&&Object.keys(T.types).length===1)a.type=Object.keys(T.types)[0];if(a.ratio&&!(T.types[a.type||T.type]||[]).includes(a.ratio))a.ratio=null}
+ if(was!==(a.tpl||'')+'|'+(a.feed||'')+'|'+(a.rkey||''))Object.assign(a,{rec:null,bg:null,brand:null,cta:null,fit:null,fitNoted:0});
+ C.pre='';if(C.ready&&s.mode==='feed')settleItems();const note=C.pre.trim();C.pre='';
+ if(!started){C.msgs=[];greet(note)}
+ else{while(C.msgs.length&&C.msgs[C.msgs.length-1].who==='a'&&C.msgs[C.msgs.length-1].key)C.msgs.pop();
+  if(!C.ready)say(`${C.srcNote||'Choose a source at the top to continue.'}`,[],'wait');else{C.pre=`Source updated: ${s.mode==='feed'?C.from.replace(/<[^>]+>/g,''):s.mode==='assets'?a.src:'no source'}.${note?' '+note:''} `;next()}}}
+function greet(note){const a=C.a,s=C.src,T=tplOf(),t=C.sel.tpl&&T,w=T?Object.keys(T.types)[0]==='story'?'Stories':'Banners':'Stories';
+ if(!C.ready)return say(s.mode==='assets'?`${t?`You're using <b>${esc(t.name)}</b>. `:''}Choose the assets to use at the top. ${C.srcNote}`:`${t?`You're using <b>${esc(t.name)}</b>. `:'No template. '}Choose a source at the top first: a feed, or assets from Asset Library. Then tell me what to create.`,[],'start');
+ const tail=' Tell me what you want to create, or start from an example. I\'ll ask for anything that\'s missing.';
+ if(s.mode==='feed')return say((t?`You're using <b>${esc(t.name)}</b> with ${C.from}.`:`No template. I'll lay out each item from ${C.from}: the feed image, its name and a button.`)+(note?' '+note:'')+tail,tplExamples(T).map(x=>({label:x,val:x})),'start');
+ if(s.mode==='assets')return say((t?`You're using <b>${esc(t.name)}</b> with ${a.src}. Each asset fills an image slot; the other fields stay empty and you fill them in for each item after creation.`:`No template. I'll make one item per asset (${a.src}): the asset, a headline and a button.`)+tail,[`${w}, animate each image`,`${w}, place the product in a lifestyle scene`].map(x=>({label:x,val:x})),'start');
+ return say((t?`You're using <b>${esc(t.name)}</b> without a source. I'll create the items with the template's feed fields left empty, and you fill them in for each item after creation.`:`No template and no source. I'll create each item from your prompt alone: an AI image or video, a headline and a button.`)+tail,(t?[`${w} for a winter sale`,`${w}, a snowy winter scene with warm lights`]:tplExamples(T)).map(x=>({label:x,val:x})),'start')}
+let FS=null;
+const fsItems=()=>colItems(FS.feed,FS.col),fsPicked=()=>fsItems().filter(x=>FS.ids.has(x.id));
+function fsInfo(){const s=FS,t=s.tpl&&TEMPLATES.find(x=>x.id===s.tpl),f=FEEDS[s.feed],all=fsItems(),pk=fsPicked(),use=t?mkItems(t,pk).length:pk.length,u=f.unit;
+ const fit=t&&(t.need||t.group)&&pk.length?(t.need==='sale'?`${use} of the selected have a sale price, which this template needs`:t.need==='boost'?`${use} of the selected have boosted odds, which this template needs`:`enough for ${use} ${use===1?'story':'stories'} with 3 products each`):'';
+ return {count:`<b>${pk.length===all.length?`All ${all.length} ${u}s selected`:`${pk.length} of ${all.length} ${u}s selected`}</b>${fit?`<small>${fit}</small>`:''}`,use,go:pk.length===all.length?`Continue with all ${all.length} ${u}s`:`Continue with ${pk.length} ${u}${pk.length===1?'':'s'}`}}
+function fsUpdate(){const i=fsInfo();$('.fcount').innerHTML=i.count;const g=$('#fs-go');g.textContent=i.go;g.disabled=!i.use;$$('.pchip input').forEach(c=>c.closest('.pchip').classList.toggle('on',c.checked))}
+function renderFeed(tplId,sel){C=null;setHash('content-studio');const T=tplId&&TEMPLATES.find(x=>x.id===tplId);
+ if(tplId!==undefined){FS={tpl:tplId||null,feed:sel?(sel.feed==='none'?(T?T.feed:'clothes'):sel.feed):T?T.feed:'clothes',col:sel&&sel.feed!=='none'?sel.col||'':''};FS.ids=new Set(sel&&sel.feed!=='none'&&sel.ids?sel.ids:fsItems().map(x=>x.id))}
+ const s=FS,t=s.tpl&&TEMPLATES.find(x=>x.id===s.tpl),f=FEEDS[s.feed],items=fsItems(),u=f.unit,info=fsInfo();
+ const chip=x=>`<label class="pchip ${s.ids.has(x.id)?'on':''}"><input type="checkbox" value="${esc(x.id)}" ${s.ids.has(x.id)?'checked':''}><i>${rowThumb(s.feed,x)}</i><span><b>${esc(x.title||x.name)}</b><small>${s.feed==='clothes'?(x.sale?money(x.sale)+' · was '+money(x.price):money(x.price)):s.feed==='casino'?esc(x.provider)+' · '+x.cat:kickoff(x.start)}</small></span><em aria-hidden="true">${checkS}</em></label>`;
+ $('#overlay').innerHTML=`<div class="full"><div class="fbar"><button class="x" id="fs-x" aria-label="Close">${ico('x')}</button><div class="ttl">${ico('send')}Content Studio <span>/ Set up · Choose a feed</span></div><button class="btn" id="fs-back">Back to templates</button></div>
+ <div class="pk">${progress(setupSteps(t?t.name:'None'))}<h2>Choose a feed and the ${u}s to use</h2><p class="note">${t?`<b>${esc(t.name)}</b> fills its slots from ${t.feed==='clothes'?'a product feed':t.feed==='casino'?'a casino games feed':'a sportsbook feed'}.`:''} Pick a feed, narrow it to a collection if you want, then keep all ${u}s selected or tick only the ones to use. One item is created per ${u}${t&&t.group?' group of 3':''}.</p>
+ <div class="fsel"><div class="fld2"><label for="fs-feed">${s.feed==='clothes'?'Product feed':'Feed'}</label><select id="fs-feed">${Object.entries(FEEDS).filter(([k,x])=>!x.hidden).map(([k,x])=>`<option value="${k}" ${k===s.feed?'selected':''} ${t&&k!==t.feed?'disabled':''}>${x.name}${t&&k!==t.feed?' (not for this template)':''}</option>`).join('')}</select></div>
+  <div class="fld2"><label for="fs-col">Collection</label><select id="fs-col"><option value="">All ${f.items().length} ${u}s (whole feed)</option>${f.cols.map(c=>`<option value="${c.id}" ${c.id===s.col?'selected':''}>${c.name} (${colItems(s.feed,c.id).length})</option>`).join('')}</select></div>
+  <div class="fcount">${info.count}</div><div class="fbtns"><button class="btn sm" id="fs-all">Select all</button><button class="btn sm" id="fs-clear">Clear</button></div></div>
+ <div class="pchips" role="group" aria-label="${u}s to use">${items.map(chip).join('')}</div>
+ <div class="fact2"><button class="btn pri" id="fs-go" ${info.use?'':'disabled'}>${info.go}</button>
+  <button class="btn" id="fs-none">Continue without a feed</button>${t?`<span class="note">Without a feed, the template's feed fields stay empty and you fill them in for each item after creation.</span>`:`<span class="note">Without a feed, Content Studio creates each item from your prompt alone.</span>`}</div></div></div>`}
+$('#overlay').addEventListener('change',e=>{if(!FS||!$('.fsel'))return;const el=e.target;if(el.id==='fs-feed'){FS.feed=el.value;FS.col='';FS.ids=new Set(fsItems().map(x=>x.id));renderFeed()}else if(el.id==='fs-col'){FS.col=el.value;FS.ids=new Set(fsItems().map(x=>x.id));renderFeed()}
+ else if(el.closest('.pchip')){el.checked?FS.ids.add(el.value):FS.ids.delete(el.value);fsUpdate()}});
+$('#overlay').addEventListener('click',e=>{if(!$('.fsel'))return;const b=e.target.closest('button');if(!b)return;
+ if(b.id==='fs-x'){$('#overlay').innerHTML='';return renderLibrary()}
+ if(b.id==='fs-back')return renderPick();
+ if(b.id==='fs-all'||b.id==='fs-clear'){FS.ids=new Set(b.id==='fs-all'?fsItems().map(x=>x.id):[]);$$('.pchip input').forEach(c=>c.checked=FS.ids.has(c.value));return fsUpdate()}
+ if(b.id==='fs-go')return startCS(FS.tpl,FS.feed,FS.col,fsPicked().map(x=>x.id));
+ if(b.id==='fs-none')return startCS(FS.tpl,'none','')});
+function renderPick(){C=null;setHash('content-studio');const card=t=>`<button class="card tcard" data-pk="${t.id}"><div class="thumb">${creative(t,sample(t),{w:fitW(t.ratio,272)})}</div>
+  <div class="meta"><b>${esc(t.name)}</b><span>${Object.keys(t.types).map(x=>x[0].toUpperCase()+x.slice(1)).join(' and ')} · ${FEEDS[t.feed].name}</span></div></button>`;
+ $('#overlay').innerHTML=`<div class="full"><div class="fbar"><button class="x" id="pk-x" aria-label="Close">${ico('x')}</button><div class="ttl">${ico('send')}Content Studio <span>/ Set up · Choose a template</span></div></div>
+ <div class="pk">${progress(setupSteps(null))}<h2>Start from a template</h2><p class="note">A template fixes the layout, the feed fields and the interactives, so every item comes out on brand. Next you choose a source and describe what to create.</p>
+ <button class="pknone" data-pk="">${ico('plus')}<span><b>Continue without a template</b><small>Describe what you want. Content Studio lays out each item from the feed image, its name and a button.</small></span><em>Continue</em></button>
+ ${VERTICALS.map(v=>{const l=TEMPLATES.filter(t=>t.vertical===v.name);return l.length?`<section class="vsec"><h3 class="vhead">${v.name}<span>${l.length} template${l.length>1?'s':''}</span></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${l.map(card).join('')}</div></section>`:''}).join('')}</div></div>`}
+$('#overlay').addEventListener('click',e=>{if(!$('.pk'))return;const b=e.target.closest('button');if(!b)return;
+ if(b.id==='pk-x'){$('#overlay').innerHTML='';return renderLibrary()}
+ if('pk' in b.dataset)startCS(b.dataset.pk||null)});
+function say(html,chips,key){C.msgs.push({who:'a',html:(C.pre?C.pre+' ':'')+html,chips:chips||[],key});C.pre='';C.ask=key||null}
+const LINK_RE=/\b[a-z][a-z0-9+.-]*:\/\/[^\s"']+/i;
+const ctaKind=u=>/^https?:/i.test(u)?'Web link':'Deep link';
+function readCta(txt){const a=C.a,m=txt.match(LINK_RE),q=txt.match(/"([^"]{2,24})"/);if(!m&&!q)return false;
+ a.cta=a.cta||{mode:'feed',text:null};if(m){a.cta.url=m[0].replace(/[.,)]+$/,'');a.cta.mode=/\{\w+\}/.test(a.cta.url)?'pattern':'single'}if(q&&a.feed!=='betting')a.cta.text=q[1];return !!m}
+const ctaUrl=(c,feed,x)=>{if(x.parts)x=x.parts[0];return c.mode==='feed'?(x.link||'https://book.example.com/betslip?event='+x.id):c.url.replace(/\{\w+\}/g,x.id)};
+const ctaLead=T=>T.kind==='bet'?'Odds open':T.group?'Each tag opens its own product, for example':'Button opens';
+const ctaLabel=(c,T)=>(T.kind==='bet'?'':'"'+(c.text||T.ctaText)+'" · ')+(c.mode==='feed'?CTAI[T.feed].lab:ctaKind(c.url)+': '+c.url);
+function parse(txt){const a=C.a,t=txt.toLowerCase(),got=[];if(C.ask!=='cta'&&readCta(txt))got.push('cta');
+ const n=t.match(/\b(\d{1,2})\s+(?:[a-z-]+\s+){0,4}?(stor(?:y|ies)|banners?|products?|items?|match(?:es)?|events?|looks?|games?)\b/);if(n&&+n[1]>0&&!a.fixed){a.count=+n[1];a.autoCount=0;a.items=null;got.push('count')}
+ if(/\bbanners?\b/.test(t)){a.type='banner';got.push('type')}else if(/\bstor(y|ies)\b/.test(t)&&!a.type){a.type='story';got.push('type')}
+ const tp=TEMPLATES.find(x=>!x.auto&&t.includes(x.name.toLowerCase()))||(/black friday[\w ]{0,20}template|product story/.test(t)&&TEMPLATES.find(x=>x.kind==='ecom'))||(/match of the day/.test(t)&&TEMPLATES.find(x=>x.kind==='bet'))||(/\bugc\b/.test(t)&&TEMPLATES.find(x=>x.kind==='ugc'))||(/hot deals?/.test(t)&&TEMPLATES.find(x=>x.kind==='deals'))||(/shop the look|\blooks?\b/.test(t)&&TEMPLATES.find(x=>x.kind==='look'))||(/boost/.test(t)&&TEMPLATES.find(x=>x.kind==='boost'))||(/game spotlight|\bslots?\b|casino/.test(t)&&TEMPLATES.find(x=>x.kind==='game'));
+ if(tp&&!C.noTpl&&!a.tpl){a.tpl=tp.id;got.push('tpl')}
+ if(!a.tpl){if(/clothes|product feed|fashion/.test(t))a.feed='clothes';if(/sportsbook|betting feed|odds/.test(t))a.feed='betting';if(/casino|games feed|\bslots?\b/.test(t))a.feed='casino';if(C.noTpl&&a.feed){a.tpl='auto-'+a.feed;got.push('feed')}}
+ const T=tplOf();if(T){if(a.feed!=='none')a.feed=T.feed;
+  if(a.type&&!T.types[a.type]){const only=Object.keys(T.types)[0];C.pre+=`The ${esc(T.name)} template has no ${a.type} version yet, so I'll make ${only==='story'?'stories':'banners'}.`;a.type=only}
+  if(!a.type&&Object.keys(T.types).length===1)a.type=Object.keys(T.types)[0];
+  if(a.ratio&&!(T.types[a.type]||[]).includes(a.ratio))a.ratio=null}
+ if(a.feed&&!a.pool){const f=FEEDS[a.feed],c=f.cols.find(c=>t.includes(c.name.toLowerCase().split(',')[0])&&(a.feed==='betting'||/collection/.test(t)));
+  if(c){a.pool=colItems(a.feed,c.id);a.src=c.name;got.push('items')}}
+ const nm=txt.match(/for (?:a |an |the |this |my |our )?([\w' ]{3,40}?) (?:promotion|campaign|story group|banner group|sale)\b/i);if(nm)a.name=nm[1].trim().replace(/\b\w/g,c=>c.toUpperCase());
+ if(a.feed==='none'&&!a.rkey){const m=txt.match(/(?:for|announcing|about)\s+(?:a |an |the |our )?([^,.;]{3,40})/i);if(m)a.name=m[1].trim().replace(/^\w/,c=>c.toUpperCase());
+  const i=txt.indexOf(',');if(i>0&&C.ask==='start'&&txt.slice(i+1).trim().length>5){const s=txt.slice(i+1).trim();setMedia(s[0].toUpperCase()+s.slice(1));C.pre='';got.push('rec')}}
+ const au=AUDIENCES.find(x=>t.includes(x.toLowerCase().split(' (')[0]));if(au){a.audience=au;got.push('audience')}
+ if(a.feed&&rkey(a)!=='none'){const cl=txt.split(/[,;.]\s*/).find(c=>recFromText(c.toLowerCase(),rkey(a),false));if(cl){const s=cl.trim().replace(/^(and|then|also|please)\s+/i,'');setMedia(s[0].toUpperCase()+s.slice(1),recFromText(cl.toLowerCase(),rkey(a),false));C.pre='';got.push('rec')}}
+ return got}
+function describe(txt,strict){const a=C.a,t=txt.toLowerCase(),all=a.pool||FEEDS[a.feed].items(),had=!!a.pool;let pool=null,src=had&&a.src!=='Whole feed'?a.src:'';if(a.feed==='none')return false;
+ const col=!had&&FEEDS[a.feed].cols.find(c=>t.includes(c.name.toLowerCase().split(',')[0]));
+ if(col){pool=colItems(a.feed,col.id);src=col.name}
+ if(a.feed==='clothes'){const u=t.match(/under \$?(\d+)/);
+  if(/discount|on sale|sale items/.test(t)){pool=(pool||all).filter(p=>p.off);src=(src?src+', ':'')+'biggest discount first'}
+  if(u){pool=(pool||all).filter(p=>(p.sale||p.price)<+u[1]);src=(src?src+', ':'')+'under $'+u[1]}
+  if(/cheap|lowest/.test(t)){pool=[...(pool||all)].sort((x,y)=>(x.sale||x.price)-(y.sale||y.price));src=(src?src+', ':'')+'lowest price first';a.sorted=1}}
+ else if(a.feed==='casino'){if(/jackpot/.test(t)){pool=(pool||all).filter(g=>g.jack);src='Jackpot games'}else if(/\bnew\b/.test(t)){pool=(pool||all).filter(g=>g.isNew);src='New games'}}
+ else{const day=/saturday/.test(t)?6:/sunday/.test(t)?0:null;
+  if(day!==null){pool=(pool||all).filter(e=>new Date(e.start).getUTCDay()===day);src=(src?src+', ':'')+(day===6?'Saturday':'Sunday')+' matches'}
+  if(/boost/.test(t)){pool=(pool||all).filter(e=>e.boost.some(Boolean));src=(src?src+', ':'')+'boosted odds'}}
+ const n=t.match(/\b(\d{1,2})\b/);if(n&&!a.count)a.count=+n[1];
+ if(pool&&pool.length){a.pool=pool;a.src=src;a.items=null;if(a.autoCount)a.count=null;return true}
+ return strict?false:!!(n&&a.pool)}
+function settleItems(){const a=C.a,T=tplOf();if(!a.pool||a.items||!T)return;const u=FEEDS[a.feed].unit,base=a.sorted?a.pool:sortPool(a.feed,a.pool),all=mkItems(T,base);
+ if(!all.length){C.pre+=(T.need?`None of those ${u}s has ${T.need==='sale'?'a sale price':'boosted odds'}, which this template needs.`:'A look needs at least 3 products.');a.pool=null;a.src=null;a.noted=0;return}
+ if(T.need&&all.length<base.length&&!a.noted){C.pre+=`${base.length-all.length} of ${base.length} ${u}s have no ${T.need==='sale'?'sale price':'boosted odds'} and are skipped.`;a.noted=1}
+ a.avail=all.length;if(!a.count){if(a.feed==='none')return;a.count=all.length;a.autoCount=1}
+ if(a.count>all.length){C.pre+=a.feed==='none'?` One run creates up to ${all.length}, so I'll create ${all.length}.`:` That selection is enough for ${plural(all.length,a.type||'story')}, so I'll create ${all.length}.`;a.count=all.length}
+ a.items=all.slice(0,a.count)}
+function next(){const a=C.a;
+ if(!C.ready)return say(C.srcNote||'Choose a source at the top to continue.',[],'wait');
+ const T=tplOf();settleItems();
+ if(!a.type&&!T)return say('Should I create stories or banners?',[{label:'Stories',val:'story'},{label:'Banners',val:'banner'}],'type');
+ if(!T){const ok=VERTICALS.flatMap(v=>TEMPLATES.filter(t=>t.vertical===v.name&&t.types[a.type]));return say(`Which template should I use for the ${a.type==='story'?'stories':'banners'}? They are grouped by vertical on the right.`,ok.map(t=>({label:t.vertical+': '+t.name,val:t.id})),'tpl')}
+ if(!a.type)return say(`The ${esc(T.name)} template works as a story or a banner. Which do you want?`,[{label:'Stories',val:'story'},{label:'Banners',val:'banner'}],'type');
+ const f=FEEDS[a.feed],u=f.unit;
+ if(!a.pool)return say(`Which ${u}s should I use? ${T.auto?'I read':'The template reads'} from <b>${f.name}</b> (${f.items().length} ${u}s). Pick a collection, choose from the feed, or describe them, for example "${a.feed==='clothes'?'the most discounted':a.feed==='casino'?'jackpot games':'Saturday matches'}".${T.need==='sale'?' Only products with a sale price are used.':T.need==='boost'?' Only events with boosted odds are used.':T.group?' Each story shows 3 products.':''}`,
+  [...f.cols.map(c=>({label:`${c.name} (${colItems(a.feed,c.id).length})`,val:'col:'+c.id})),{label:`All ${f.items().length} ${u}s`,val:'col:'},{label:'Choose from the feed',val:'pick'}],'items');
+ if(!a.items&&a.feed==='none')return say(`How many ${a.type==='story'?'stories':'banners'} should I create? Type a number.`,[],'count');
+ if(!a.items){const n=a.avail;return say(`How many ${a.type==='story'?'stories':'banners'}? ${T.group?`Each one shows 3 products. "${esc(a.src)}" is enough for ${n}.`:`One per ${u}. "${esc(a.src)}" has ${n}${T.need?' that qualify':''}.`}`,[{label:`All ${n}`,val:n}],'count')}
+ if(!a.ratio){const rec=REC[a.type];return say(`Which ratio? ${rec.txt}`,T.types[a.type].map(r=>({label:r.replace('/',':')+(r===rec.r?' (recommended)':''),val:r})),'ratio')}
+ const fit=fitOf(a,T);if(fit&&fit!=='tile'&&!a.fitNoted){a.fitNoted=1;C.pre+=(fit==='extend'?`The game thumbnails are square, so I'll extend each one to ${a.ratio.replace('/',':')} with AI: Ratio Converter, 1 credit each. You can switch to Crop for free before creating.`:`The game thumbnails are square, so I'll crop each one to fill ${a.ratio.replace('/',':')}. That is free, but the edges are cut off.`)+' '}
+ const R=recOf(a);
+ if(!R||(R.id!=='none'&&!a.bg)){const src=a.rkey?'selected assets':{clothes:'product images',casino:'game thumbnails',betting:'team badges and colours'}[a.feed];
+  return say(a.feed==='none'&&!a.rkey?`What should AI create? There is no feed image, so it works from your prompt alone and the result goes into the background of each ${a.type}. Write a prompt or pick an example.`:`What should AI create from the ${src}? It uses ${a.rkey?'each asset you selected':`the feed ${a.feed==='betting'?'data':'image'} of every ${unitOf(T)} you selected`} as the source, and the result goes straight into the ${a.type}. Write a prompt or pick an example.`,
+  PICKS(T,a.type).map((p,i)=>({label:p[0],val:'q'+i})).concat([{label:'No AI media',val:'none'}]),'media')}
+ if(R.id!=='none'&&a.items.length>1&&!a.scope){const un=unitOf(T),n=a.items.length;return say(`Should I use this prompt for all ${n} ${un}s, or do some ${un}s need their own prompt?`,[{label:`Same prompt for all ${n}`,val:'all'},{label:`Different prompts per ${un}`,val:'each'}],'scope')}
+ if(R.id!=='none'&&a.brand==null)return say('Add your Brand Kit prompt so the results stay on brand?',[{label:'Yes, add Brand Kit',val:'1'},{label:'No',val:'0'}],'brand');
+ if(!a.cta||(!a.cta.url&&a.cta.mode!=='feed')){const e=T.kind!=='bet',I=CTAI[a.feed],id=I.id,app=I.app,u=unitOf(T)==='look'?'product':FEEDS[a.feed].unit;
+  return say(T.kind!=='bet'?`Where should the button take people? Pick one, or type a web link or a deep link. ${id?`Use ${id} for the ${u} ID. `:''}To change the button text, put it in quotes, for example "${a.feed==='clothes'?'Buy now':a.feed==='casino'?'Play':a.feed==='none'?'See the offer':'Bet now'}".`:`Where should a tap on the odds take people? Pick one, or type a web link or a deep link.${id?` Use ${id} for the event ID.`:''}`,
+  [...(I.def?[{label:I.def,val:'feed'}]:[]),{label:'Deep link: '+app+id,val:'u:'+app+id},{label:'One web link for all: '+I.web,val:'u:'+I.web}],'cta')}
+ if(!a.audience)return say('Who should see it?',AUDIENCES.map(x=>({label:x,val:x})),'audience');
+ if(!a.schedule)return say('When should it run? Pick one or type your own dates.',['Start when I publish, no end date','This weekend, 12 to 13 Dec','11 Dec to 24 Dec'].map(x=>({label:x,val:x})),'schedule');
+ if(!a.name)a.name=T.headline;
+ const n=a.items.length,w=a.type;
+ const mc=mediaCredits(a),fc=fitCount(a,T),pcn=perCount(a);
+ say(`Ready. I'll create ${plural(n,w)} as drafts in a new ${w} group called "${esc(a.name)}".${R.id==='none'?'':pcn?` AI media: ${pcn} of ${n} have their own prompt, ${credits(mc)}.`:` AI media: ${n} ${mediaWord(R,n)} with ${R.tool}, ${credits(mc)}.`}${fit==='extend'?` Fit: ${fc} thumbnail${fc===1?'':'s'} extended to ${a.ratio.replace('/',':')} with AI, ${credits(fc)}.`:fit==='crop'?` Fit: thumbnails cropped to fill ${a.ratio.replace('/',':')}, free.`:''}${mc+fc?` Total: ${credits(mc+fc)}.`:''} Nothing goes live until you publish from ${w==='story'?'Story Bar':'Banner'}.`,
+  [{label:`Create ${plural(n,w)}`,val:'go',pri:1},...(fit==='extend'?[{label:'Use Crop instead (free)',val:'fit:crop'}]:fit==='crop'?[{label:'Extend with AI instead (1 credit each)',val:'fit:extend'}]:[])],'go')}
+function ack(got){const a=C.a,T=tplOf(),bits=[];if(!got.length)return;
+ if(got.includes('count')||got.includes('type'))bits.push(a.count&&a.type?plural(a.count,a.type):a.type?(a.type==='story'?'stories':'banners'):'');
+ if(got.includes('feed')&&a.feed)bits.push('no template, '+FEEDS[a.feed].name);
+ if(got.includes('tpl')&&T)bits.push(`the ${esc(T.name)} template from ${FEEDS[T.feed].name}`);
+ if(got.includes('items'))bits.push(FEEDS[a.feed].cols.some(c=>c.name===a.src)?`the "${esc(a.src)}" collection`:`${FEEDS[a.feed].unit}s: ${esc(a.src)}`);
+ if(got.includes('rec')&&recOf(a))bits.push(recOf(a).id==='none'?'no AI media':`AI media: ${recOf(a).label.toLowerCase()}`);
+ const b=bits.filter(Boolean);if(b.length)C.pre=`Got it: ${b.join(', ')}.`+(C.pre?' '+C.pre:'')}
+function submit(txt){txt=txt.trim();if(!txt||!C||C.ask==='gen')return;const a=C.a,k=C.ask;C.msgs.push({who:'u',html:esc(txt)});
+ let got=[];
+ if(k!=='media'&&k!=='start'&&fitOf(a,tplOf())&&fitOf(a,tplOf())!=='tile'&&/\b(crop|extend)\b/i.test(txt)){a.fit=/crop/i.test(txt)?'crop':'extend';a.fits={};a.fitNoted=1;C.pre=`Fit changed: ${FITS[a.fit][0].toLowerCase()}. `;if(k==='go')C.msgs.pop();next();return renderCS()}
+ if(k!=='media'&&k!=='start'&&a.rec&&/\b(instead|actually)\b|change the (prompt|video|image|media)/i.test(txt)&&!LINK_RE.test(txt)){const s=txt.replace(/^\s*(actually|instead)[, ]*/i,'').replace(/[, ]*instead\s*$/i,'').trim();if(s.length>3){setMedia(s[0].toUpperCase()+s.slice(1));C.pre='AI media changed. '+C.pre;next();return renderCS()}}
+ if(k==='media'){setMedia(txt)}
+ else if(k==='scope'){a.scope=/each|different|per |own|some|not all/i.test(txt)?'each':'all'}
+ else if(k==='schedule'){a.schedule=txt}
+ else if(k==='cta'){if(!readCta(txt))C.pre="I couldn't find a link in that. Use a web link (https://...) or a deep link (myapp://...).";else if(!a.cta.url&&a.cta.mode!=='feed')C.pre='Button text set to "'+esc(a.cta.text)+'".'}
+ else if(k==='audience'&&!AUDIENCES.some(x=>txt.toLowerCase().includes(x.toLowerCase().split(' (')[0]))){a.audience=txt}
+ else{got=parse(txt);
+  if(k==='count'){const n=txt.match(/\d{1,2}/);if(n)a.count=Math.max(1,+n[0])}
+  if(k==='items'&&!a.pool&&a.feed){if(!describe(txt))C.pre="I couldn't match that to the feed."}
+  if(k==='brand')a.brand=!/\b(no|not|without|skip)\b/i.test(txt);
+  if(k==='start'&&a.feed&&tplOf()&&describe(txt,1))got.push('items');
+  if(k==='feed'&&!a.tpl)C.pre="I couldn't match that to a feed.";
+  if(k==='start'||got.length>1)ack(got)}
+ next();renderCS();if(k==='scope'&&a.scope==='each')openPrompts()}
+function answer(val){const a=C.a,k=C.ask,m=C.msgs[C.msgs.length-1],ch=m.chips.find(c=>String(c.val)===String(val));
+ if(k==='start')return submit(String(val));
+ if(val==='pick')return openPicker();
+ C.msgs.push({who:'u',html:esc(ch?ch.label:val)});
+ if(k==='type'){a.type=val;const T=tplOf();if(T&&!T.types[val]){a.tpl=null;a.feed=null}}
+ else if(k==='tpl'){a.tpl=val;a.feed=tplOf().feed}
+ else if(k==='feed'){a.feed=val;a.tpl='auto-'+val}
+ else if(k==='items'){const id=String(val).slice(4);a.pool=colItems(a.feed,id);a.src=id?FEEDS[a.feed].cols.find(c=>c.id===id).name:'Whole feed'}
+ else if(k==='count')a.count=+val;
+ else if(k==='ratio')a.ratio=val;
+ else if(k==='media'){if(val==='none'){a.rec='none';a.bg=null}else{const p=PICKS(tplOf(),a.type)[+String(val).slice(1)];setMedia(p[0],p[1])}}
+ else if(k==='brand')a.brand=val==='1';
+ else if(k==='scope'){a.scope=val;if(val==='each'){next();renderCS();return openPrompts()}}
+ else if(k==='cta'){const t0=a.cta&&a.cta.text;a.cta=val==='feed'?{mode:'feed',text:t0}:{mode:/\{\w+\}/.test(val)?'pattern':'single',url:String(val).slice(2),text:t0}}
+ else if(k==='audience')a.audience=val;
+ else if(k==='schedule')a.schedule=val;
+ else if(k==='go'){if(String(val).startsWith('fit:')){a.fit=String(val).slice(4);a.fits={}}else return generate()}
+ next();renderCS()}
+const pickRow=(feed,x,on)=>`<label><input type="checkbox" value="${esc(x.id)}" ${on?'checked':''}>${feed==='clothes'?`<i style="background:#EDECF2">${garment(x)}</i><span><b>${esc(x.title)}</b><small>${x.sale?money(x.sale)+' (was '+money(x.price)+')':money(x.price)}</small></span>`
+  :feed==='casino'?`<i style="background:none">${gameArt(x)}</i><span><b>${esc(x.name)}</b><small>${esc(x.provider)} · ${x.cat}${x.isNew?' · New':''}</small></span>`:`<i style="background:${x.hc}">${initials(x.home).slice(0,2)}</i><span><b>${esc(x.name)}</b><small>${kickoff(x.start)}</small></span>`}</label>`;
+const pickFoot=(id,word)=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn sm" data-pall="1">Select all</button><button class="btn sm" data-pall="0">Clear</button><span class="note" id="pick-n" style="flex:1"></span><button class="btn" data-close="1">Cancel</button><button class="btn pri" id="${id}">Use selected ${word}</button></div>`;
+const pickCount=()=>{const n=$$('#modal .pick input:checked').length,el=$('#pick-n');if(el)el.textContent=n+' selected'};
+function openPicker(){const s=C.src,f=FEEDS[s.feed],T=tplOf(),all=colItems(s.feed,s.col),cn=s.col&&f.cols.find(c=>c.id===s.col).name;
+ openModal(`<h2>Choose ${f.unit}s</h2><p class="note">From ${f.name}${cn?`, the "${esc(cn)}" collection`:''}. ${T&&T.group?'Each story shows 3 products.':`One item is created per ${f.unit}.`}${T&&T.need==='sale'?' Products without a sale price are skipped.':T&&T.need==='boost'?' Events without boosted odds are skipped.':''}</p>
+ <div class="pick">${all.map(x=>pickRow(s.feed,x,!s.ids||s.ids.includes(x.id))).join('')}</div>${pickFoot('pick-ok',f.unit+'s')}`);pickCount()}
+function openAssets(){const s=C.src,T=tplOf()||TEMPLATES.find(x=>x.id==='auto-none'),T0=C.sel.tpl&&TEMPLATES.find(x=>x.id===C.sel.tpl),lib=libAssets(T0?T0.feed:'clothes');
+ openModal(`<h2>Choose assets from Asset Library</h2><p class="note">The assets you select are imported here and used as the image of each item${T0&&T0.group?', 3 per story':''}. AI can then animate or restyle them.</p>
+ <div class="pick agrid">${lib.map((p,i)=>`<label><input type="checkbox" value="${esc(p.id)}" ${s.assets.includes(p.id)?'checked':''}><i>${T0&&T0.feed==='casino'?gameArt(p):`<span style="background:${ecomBg(i%3===1?'city':'studio',i)}">${garment(p)}</span>`}</i><span><b>${esc(p.title||p.name)}</b><small>${T0&&T0.feed==='casino'?'Game art · 1:1':'3:4 · '+(i%3===1?'AI generated':'Product photo')}</small></span></label>`).join('')}</div>${pickFoot('assets-ok','assets')}`);pickCount()}
+$('#modal').addEventListener('change',e=>{if(e.target.closest('.pick'))pickCount()});
+$('#modal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C)return;
+ if('pall' in b.dataset){$$('#modal .pick input').forEach(c=>c.checked=b.dataset.pall==='1');return pickCount()}
+ if(b.id!=='pick-ok'&&b.id!=='assets-ok')return;const ids=$$('#modal .pick input:checked').map(i=>i.value);if(!ids.length)return toast('Select at least one.');closeModal();
+ if(b.id==='pick-ok'){const all=colItems(C.src.feed,C.src.col);C.src.ids=ids.length===all.length?null:ids}else{C.src.mode='assets';C.src.assets=ids}
+ applySource();renderCS()});
+function rowState(row){const a=C.a,T=tplOf(),inp=$('input',row),sel=$('select',row),off=sel.value==='none',picks=PICKS(T,a.type),txt=inp.value.trim();
+ const pk=picks.find(q=>q[0]===txt),same=!off&&(!txt||txt===a.bg),rec=off?'none':same?a.rec:pk?pk[1]:recFromText(txt.toLowerCase(),rkey(a),true),R=rec==='none'?NONE:RECIPES[rkey(a)].find(r=>r.id===rec);
+ inp.disabled=off;row.classList.toggle('own',!same);$('small',row).textContent=(off?'No AI media · 0 credits':R.tool+' · '+R.kind.toLowerCase()+' · '+credits(R.cr))+(same?' · run prompt':' · own prompt');
+ return {same,rec,bg:off?null:txt,cr:R.cr}}
+function promptSum(){const st=$$('#modal .prow').map(rowState);$('#pr-sum').textContent=`${st.filter(s=>!s.same).length} with their own prompt · ${credits(st.reduce((s,x)=>s+x.cr,0))} for the run`}
+function openPrompts(){const a=C.a,T=tplOf(),un=unitOf(T),picks=PICKS(T,a.type);
+ openModal(`<h2>Prompts per ${un}</h2><p class="note">Run prompt: "${esc(a.bg)}". Change the prompt for any ${un}, pick an example, or turn AI media off for it. Rows you leave alone use the run prompt.</p>
+ <div class="plist">${a.items.map(x=>{const p=a.per&&a.per[x.id],nm=esc(x.title||x.name);return `<div class="prow" data-id="${esc(x.id)}"><i class="pth">${rowThumb(a.feed,x)}</i><b>${nm}</b>
+  <select aria-label="Example prompt for ${nm}"><option value="">Examples</option>${picks.map((q,i)=>`<option value="${i}">${esc(q[0])}</option>`).join('')}<option value="none" ${p&&p.rec==='none'?'selected':''}>No AI media</option></select>
+  <input type="text" value="${esc(p?(p.bg||''):a.bg)}" placeholder="Uses the run prompt" aria-label="Prompt for ${nm}"><small></small></div>`}).join('')}</div>
+ <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="note" id="pr-sum" style="flex:1"></span><button class="btn" data-close="1">Cancel</button><button class="btn pri" id="prompts-ok">Save prompts</button></div>`);promptSum()}
+$('#modal').addEventListener('change',e=>{const row=e.target.closest('.prow');if(!row||!C||e.target.tagName!=='SELECT')return;const v=e.target.value,inp=$('input',row);
+ if(v!==''&&v!=='none'){inp.value=PICKS(tplOf(),C.a.type)[+v][0];e.target.value=''}promptSum()});
+$('#modal').addEventListener('input',e=>{if(C&&e.target.closest('.prow')&&e.target.tagName==='INPUT')promptSum()});
+$('#modal').addEventListener('click',e=>{if(e.target.id!=='prompts-ok'||!C)return;const a=C.a,un=unitOf(tplOf());a.per={};a.scope='each';
+ $$('#modal .prow').forEach(row=>{const s=rowState(row);if(!s.same)a.per[row.dataset.id]={rec:s.rec,bg:s.bg}});const k=Object.keys(a.per).length;closeModal();
+ if(C.ask==='go'){C.msgs.pop();next()}renderCS();toast(k?`${k} ${un}${k>1?'s have':' has'} ${k>1?'their':'its'} own prompt.`:`All ${un}s use the run prompt.`)});
+const bgV=a=>a.feed==='betting'?(/pitch|grass|turf|green/.test((a.bg||'').toLowerCase())?2:/split|diagonal|half/.test((a.bg||'').toLowerCase())?1:0):0;
+const FACTS=a=>{const f=a.feed&&FEEDS[a.feed],T=tplOf(),R=recOf(a);return [
+ ['type','Type',a.type&&(a.type==='story'?'Stories':'Banners')],['tpl','Template',T?T.name:C&&C.noTpl?'None':''],
+ ['items',T&&T.group?'Looks':f?f.unit[0].toUpperCase()+f.unit.slice(1)+'s':'Items',a.items?a.items.length+' · '+a.src:a.pool?a.src:''],
+ ['ratio','Ratio',a.ratio&&a.ratio.replace('/',':')+' ('+RATIO_PX[a.ratio]+')'],['rec','AI media',R&&(R.id==='none'?'None':R.label+' · '+R.tool)],['bg','Prompt',R&&R.id!=='none'&&a.bg?a.bg+(perCount(a)?' · '+perCount(a)+' with their own':''):''],['brand','Brand Kit',R&&R.id!=='none'&&a.brand!=null?(a.brand?'Prompt added':'Not used'):''],
+ ...(fitOf(a,T)?[['fit','Fit',FITS[fitOf(a,T)][0]+(fitOf(a,T)==='extend'?' · 1 credit each':'')]]:[]),
+ ['cta','CTA',T&&a.cta&&(a.cta.url||a.cta.mode==='feed')?ctaLabel(a.cta,T):''],['audience','Audience',a.audience],['schedule','Schedule',a.schedule],['name','Group name',a.name]]};
+const flat=a=>({type:a.type,tpl:a.tpl,items:(a.items||a.pool||[]).map(x=>x.id).join()+'|'+(a.count||''),ratio:a.ratio,rec:a.rec,bg:(a.bg||'')+'|'+JSON.stringify(a.per||{}),feed:a.feed,brand:a.brand,fit:(fitOf(a,TEMPLATES.find(t=>t.id===a.tpl))||'')+JSON.stringify(a.fits||{}),cta:JSON.stringify(a.cta),audience:a.audience,schedule:a.schedule,name:a.name});
+const checkS='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.4l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function steps(a,T){const R=recOf(a),f=a.feed&&FEEDS[a.feed],n=a.items?a.items.length:0,cta=!!(T&&a.cta&&(a.cta.url||a.cta.mode==='feed')),pc=perCount(a);
+ return [['tpl','Template',T?T.name:'None',true],
+  ['feed','Source',C.feedLabel||'',!!C.feedLabel&&(C.src.mode!=='assets'||C.ready)],
+  ['type','Type',a.type?(a.type==='story'?'Stories':'Banners'):'',!!a.type],
+  ['items',T&&T.group?'Looks':f?f.unit[0].toUpperCase()+f.unit.slice(1)+'s':'Items',a.items?n+' · '+a.src:'',!!a.items],
+  ['ratio','Ratio',a.ratio?a.ratio.replace('/',':'):'',!!a.ratio],
+  ['media','AI media',R?(R.id==='none'?'None':R.label+(pc?' · '+pc+' own prompts':'')):'',!!R&&(R.id==='none'||(!!a.bg&&(n<2||!!a.scope)))],
+  ['brand','Brand Kit',R?(R.id==='none'?'Not needed':a.brand==null?'':a.brand?'Prompt added':'Not used'):'',!!R&&(R.id==='none'||a.brand!=null)],
+  ['cta','CTA',cta?(a.cta.mode==='feed'?'Link from the feed':ctaKind(a.cta.url)):'',cta],
+  ['audience','Audience',a.audience||'',!!a.audience],
+  ['schedule','Schedule',a.schedule||'',!!a.schedule],
+  ['go','Create','',false]]}
+const groupsFor=none=>[['Set up',none?['tpl','feed']:['tpl','feed','items']],['Content',none?['type','items','ratio','media','brand']:['type','ratio','media','brand']],['Delivery',['cta','audience','schedule','go']]];
+function progress(S,ch,gen){const GROUPS=groupsFor(!!C&&C.a.feed==='none');S=GROUPS.flatMap(g=>g[1].map(id=>S.find(s=>s[0]===id)));const ci=S.findIndex(s=>!s[3]),cur=S[ci],
+ hit={tpl:'tpl',feed:'feed',type:'type',items:'items',ratio:'ratio',rec:'media',bg:'media',brand:'brand',cta:'cta',audience:'audience',schedule:'schedule'},nw=new Set((ch||[]).map(k=>hit[k]));
+ return `<div class="stp3" role="group" aria-label="Progress">${GROUPS.map(([name,ids],gi)=>{const ss=ids.map(id=>S.find(s=>s[0]===id)),k=ss.indexOf(cur),done=ss.every(s=>s[3]),st=k>=0?'cur':done?'done':'todo';
+  return `<section class="grp ${st}" style="flex:${ss.length}" ${st==='cur'?'aria-current="step"':''}><header><span class="gn">${st==='done'?checkS:gi+1}</span><b>${name}</b><em>${st==='cur'?(gen?'Creating':`Step ${k+1} of ${ss.length}: ${cur[1]}`):st==='done'?'Done':'Up next'}</em></header>
+  <ol class="steps">${ss.map((s,i)=>{const t=s[3]?'done':s===cur?'cur':'todo';return `<li class="${t} ${nw.has(s[0])?'new':''}" title="${esc(s[1]+(s[2]?': '+s[2]:''))}"><span class="dot">${t==='done'?checkS:i+1}</span><b>${s[1]}</b><small>${t==='done'?esc(s[2]):t==='cur'?(gen?'Creating':'Now'):''}</small></li>`}).join('')}</ol></section>`}).join('')}</div>`}
+const stepper=(a,T,ch)=>progress(steps(a,T),ch,C.ask==='gen');
+const setupSteps=(tplName,feedDone)=>[['tpl','Template',tplName||'',tplName!=null],['feed','Source','',false],['type','Type','',false],['items','Products','',false],['ratio','Ratio','',false],['media','AI media','',false],['brand','Brand Kit','',false],['cta','CTA','',false],['audience','Audience','',false],['schedule','Schedule','',false],['go','Create','',false]];
+function stage(ch){const a=C.a,T=tplOf(),f=a.feed&&FEEDS[a.feed];
+ const facts=stepper(a,T,ch);
+ if(!T)return `<section class="stage" aria-label="Preview">${facts}<div class="big"><div class="st-empty"><b>Choose a source to start</b><p class="note">Pick a feed or import assets at the top and the preview appears here. Everything you answer shows up as you go.</p></div></div></section>`;
+ const type=a.type||T.type,ratio=a.ratio||REC[type].r,ban=type==='banner',gen=C.ask==='gen';
+ const sampleOnly=a.feed==='none'&&!a.items,raw=a.items||(a.pool&&mkItems(T,a.sorted?a.pool:sortPool(a.feed,a.pool)).slice(0,sampleOnly?1:99)),list=raw&&raw.length?raw:null,un=unitOf(T);
+ C.pv=list?Math.min(C.pv||0,list.length-1):0;const it=list?list[C.pv]:sample(T);
+ const R=itR(a,it),own=!!(a.per&&a.per[it.id]),ibg=itBg(a,it),o={type,ratio,v:bgV(a),headline:a.name||T.headline,ctaText:a.cta&&a.cta.text,...itOpts(a,T,it)};
+ const stacked=innerWidth<=640,flo=!ban&&innerWidth>1280,h=ban?300:Math.max(230,Math.round((stacked?innerHeight*.42:innerHeight-58)-(list?385:290)-(flo?0:64)));
+ const frame=['type','tpl','ratio','bg','rec','brand','items','fit'].some(k=>ch.includes(k));
+ const p1=it.parts?it.parts:[it],n=list?list.length:0;
+ const src=`<div class="srcc ${flo?'float':''} ${ch.includes('rec')||ch.includes('bg')?'flash':''}"><div class="sth">${a.rkey?assetArt(a.rkey,it.asset||Object.values(it.vals||{})[0]):a.feed==='none'?'<i style="background:var(--brand)">Aa</i>':a.feed==='clothes'?p1.map(p=>garment(p)).join(''):a.feed==='casino'?gameArt(it):`<i style="background:${it.hc}">${initials(it.home).slice(0,2)}</i><i style="background:${it.ac}">${initials(it.away).slice(0,2)}</i>`}</div>
+  <div class="stx"><i>Source</i><b>${srcText(T,R)}</b><small>${f.name} · ${srcField(T,R)}</small>${o.fit&&o.fit!=='tile'?`<small class="ownl">Fit: ${fitWord(o.fit,ratio)}${o.fit==='extend'?' · 1 credit':' · free'}</small>`:''}</div><span class="sar" aria-hidden="true">${flo?'↓':'→'}</span>
+  <div class="stx"><i>AI media</i>${R?(R.id==='none'?'<b>None</b><small>Template as is · 0 credits</small>':`<b>${R.label}</b><small>${R.tool} · ${R.kind.toLowerCase()} · ${credits(R.cr)}${a.items?' · '+credits(mediaCredits(a))+' for the run':''}</small><small>Goes into the ${R.to} layer</small>${own?`<small class="ownl">Own prompt for this ${un}</small>`:''}${ibg?`<small class="pr">"${esc(cut(ibg,90))}"</small>`:''}${R.id!=='none'&&a.bg&&a.items&&a.items.length>1&&!gen?`<button class="lnk" id="cs-prompts">Prompts per ${un}</button>`:''}`):'<b class="mut">Not chosen yet</b>'}</div></div>`;
+ const what=ch.filter(k=>k!=='name'||ch.length===1).map(k=>(FACTS(a).find(x=>x[0]===k)||[])[1]).filter(Boolean);
+ return `<section class="stage" aria-label="Preview">${facts}
+ <div class="big">${src}<div class="${frame?'flash':''}" style="width:${fitW(ratio,h)};max-width:100%">${creative(T,it,o)}</div>
+  <div class="cap">${gen?`<span class="upd">Generating ${Math.min(C.gen+1,list.length)} of ${list.length}</span> `:what.length?`<span class="upd">Updated: ${what.join(', ')}</span> `:''}<b>${esc(it.title||it.name)}</b>${list&&!sampleOnly?` · ${un} ${C.pv+1} of ${list.length}${a.items?'':' in this selection'}`:` · sample ${un}`}${R&&R.kind==='Video'?' · video':''}
+  ${a.cta&&(a.cta.url||a.cta.mode==='feed')?`<br>${ctaLead(T)} <b>${esc(ctaUrl(a.cta,a.feed,it))}</b>`:''}</div></div>
+ ${list&&!sampleOnly?`<div class="strip ${ch.includes('items')?'flash':''}" id="strip">${list.map((x,i)=>`<button class="th ${ban?'ban':''} ${i===C.pv?'on':''} ${gen?(i<C.gen?'':i===C.gen?'busy':'wait'):''}" data-pv="${i}" aria-label="${esc(x.title||x.name)}">${creative(T,x,{...o,...itOpts(a,T,x),fx:null})}</button>`).join('')}</div>`:''}</section>`}
+function sourceBar(){const s=C.src,a=C.a,T0=C.sel.tpl&&TEMPLATES.find(x=>x.id===C.sel.tpl),gen=C.ask==='gen',dis=gen?'disabled':'',img=hasImg(T0);
+ const seg=`<div class="fld2"><span class="lab2">Source</span><div class="segc" role="group" aria-label="Source">${[['feed','Feed'],['assets','Asset Library'],['none','None']].map(([k,l])=>`<button data-src="${k}" class="${s.mode===k?'on':''}" aria-pressed="${s.mode===k}" ${dis} ${k==='assets'&&!img?'disabled title="This template has no image slot"':''}>${l}</button>`).join('')}</div></div>`;
+ const chips=list=>`<div class="sbchips">${list.slice(0,6).map(x=>`<span class="pchip sm"><i>${rowThumb(s.mode==='assets'?(T0&&T0.feed==='casino'?'casino':'clothes'):s.feed,x)}</i><b>${esc(x.title||x.name)}</b></span>`).join('')}${list.length>6?`<span class="pchip sm more">+${list.length-6}</span>`:''}</div>`;
+ let body='';
+ if(s.mode==='feed'){const f=s.feed&&FEEDS[s.feed],all=f?colItems(s.feed,s.col):[],pick=f?(s.ids?all.filter(x=>s.ids.includes(x.id)):all):[];
+  body=`<div class="fld2"><label for="sb-feed">${!s.feed||s.feed==='clothes'?'Product feed':'Feed'}</label><select id="sb-feed" ${dis}><option value="" ${s.feed?'':'selected'} disabled>Select feed</option>${Object.entries(FEEDS).filter(([k,x])=>!x.hidden).map(([k,x])=>`<option value="${k}" ${k===s.feed?'selected':''} ${T0&&k!==T0.feed?'disabled':''}>${x.name}</option>`).join('')}</select></div>
+  <div class="fld2"><label for="sb-col">Collection</label><select id="sb-col" ${f&&!gen?'':'disabled'}>${f?`<option value="">All ${f.items().length} ${f.unit}s</option>${f.cols.map(c=>`<option value="${c.id}" ${c.id===s.col?'selected':''}>${c.name} (${colItems(s.feed,c.id).length})</option>`).join('')}`:'<option>Select collection</option>'}</select></div>
+  ${f?`<div class="sbcount"><b>${pick.length===all.length?`All ${all.length} ${f.unit}s`:`${pick.length} of ${all.length} ${f.unit}s`}</b><button class="lnk" id="sb-pick" ${dis}>Choose ${f.unit}s</button></div>${chips(pick)}`:'<span class="note sbnote">Choose a feed to start.</span>'}`}
+ else if(s.mode==='assets'){const lib=libAssets(T0?T0.feed:'clothes'),as=s.assets.map(id=>lib.find(p=>p.id===id)).filter(Boolean);
+  body=`<div class="sbcount"><b>${as.length} asset${as.length===1?'':'s'} imported</b><button class="lnk" id="sb-assets" ${dis}>Choose assets</button></div>${chips(as)}${C.srcNote?`<span class="note sbnote">${C.srcNote}</span>`:''}`}
+ else body=`<span class="note sbnote">No source. ${T0?'The template\'s feed fields stay empty and you fill them in for each item after creation.':'Each item is created from your prompt alone.'}</span>`;
+ return `<div class="srcbar">${seg}${body}</div>`}
+function renderCS(){const a=C.a,T=tplOf(),last=C.msgs.length-1,f=a.feed&&FEEDS[a.feed],n=flat(a),ch=C.prev?Object.keys(n).filter(k=>n[k]!==C.prev[k]):[];C.prev=n;
+ const ready=C.ask==='go';
+ $('#overlay').innerHTML=`<div class="full"><div class="fbar"><button class="x" id="cs-x" aria-label="Close">${ico('x')}</button><div class="ttl">${ico('send')}Content Studio${a.name?` <span>/ ${esc(a.name)}</span>`:''}</div>
+  <button class="btn" id="cs-tpl">Change template</button><button class="btn" id="cs-new">Start over</button><button class="btn pri" id="cs-go" ${ready?'':'disabled'}>${ready?'Create '+plural(a.items.length,a.type):'Create'}</button></div>
+ ${sourceBar()}
+ <div class="cs"><div class="chat"><div class="msgs" id="msgs">${C.msgs.map((m,i)=>`<div class="m ${m.who}"><div class="bub">${m.html}</div>
+  ${m.chips&&m.chips.length?`<div class="qchips">${m.chips.map(c=>`<button class="${c.pri&&i===last?'pri':''}" data-ans="${esc(c.val)}" ${i===last?'':'disabled'}>${esc(c.label)}</button>`).join('')}</div>`:''}</div>`).join('')}</div>
+ <div class="composer"><div class="cbox" id="cs-form"><textarea id="cs-in" rows="1" aria-label="Message" placeholder="${C.ask==='count'?'Type a number':C.ask==='media'?'Describe what AI should create':C.ask==='items'?'Describe the '+(f?f.unit:'item')+'s, or pick above':C.ask==='cta'?'Type a web link or a deep link':'Type your answer or a new instruction'}" ${C.ready?'':'disabled'}></textarea><button type="button" class="btn pri sm" id="cs-send" aria-label="Send">${ico('send')}</button></div></div></div>
+ ${stage(ch)}</div></div>`;
+ const hl={cta:T&&T.kind==='bet'?'odds':'cta',name:'headline'};if(T&&T.group)hl.cta='tags';ch.forEach(k=>{const el=hl[k]&&$(`.stage .big [data-l="${hl[k]}"]`);if(el)el.classList.add('sel')});
+ const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;const st=$('#strip'),on=st&&$('.th.on',st);if(on)st.scrollLeft=on.offsetLeft-st.clientWidth/2;
+ const inp=$('#cs-in');if(inp&&C.ask!=='gen'&&matchMedia('(pointer:fine)').matches)inp.focus()}
+function generate(){const a=C.a,n=a.items.length,R=recOf(a);C.ask='gen';C.gen=0;C.msgs.push({who:'a',html:'',chips:[]});const m=C.msgs[C.msgs.length-1];
+ const tick=()=>{if(!C)return;const i=C.gen;C.pv=Math.min(n-1,i);m.html=`${R.id==='none'?'Filling the template':perCount(a)?'Generating AI media and filling the template':`Generating ${mediaWord(R,2)} with ${R.tool} and filling the template`}: ${i} of ${n}<div class="bar"><i style="width:${i/n*100}%"></i></div>`;renderCS();
+  if(i<n){C.gen++;setTimeout(tick,260)}else setTimeout(()=>{D={...clone({...a,pool:null}),tplId:a.tpl,v:a.items.map(()=>bgV(a)),spent:runCredits(a,tplOf())};S.drafts.push(D);showResults()},450)};tick()}
+$('#overlay').addEventListener('click',e=>{if(!C||!$('.cs'))return;const b=e.target.closest('button');if(!b)return;
+ if(b.id==='cs-x'){C=null;$('#overlay').innerHTML='';return renderLibrary()}
+ if(b.id==='cs-new')return startCS(C.sel.tpl,clone(C.src));
+ if(b.dataset.src){const m=b.dataset.src;if(m==='assets')return openAssets();if(m!==C.src.mode){C.src.mode=m;applySource();renderCS()}return}
+ if(b.id==='sb-pick')return openPicker();
+ if(b.id==='sb-assets')return openAssets();
+ if(b.id==='cs-tpl')return openCS();
+
+
+ if(b.id==='cs-prompts')return openPrompts();
+ if(b.id==='cs-send')return submit($('#cs-in').value);
+ if(b.id==='cs-go'){if(C.ask==='go')answer('go');return}
+ if(b.dataset.pv){C.pv=+b.dataset.pv;return renderCS()}
+ if(b.dataset.usetpl){const t=TEMPLATES.find(x=>x.id===b.dataset.usetpl);C.msgs.push({who:'u',html:'Use '+esc(t.name)});C.a.tpl=t.id;C.a.feed=t.feed;C.a.pool=C.a.items=null;if(C.a.type&&!t.types[C.a.type])C.a.type=null;if(!C.a.type&&Object.keys(t.types).length===1)C.a.type=Object.keys(t.types)[0];next();return renderCS()}
+ if('ans' in b.dataset&&!b.disabled)answer(b.dataset.ans)});
+$('#overlay').addEventListener('change',e=>{if(!C||!$('.srcbar'))return;const el=e.target;if(el.id==='sb-feed'){C.src.feed=el.value;C.src.col='';C.src.ids=null}else if(el.id==='sb-col'){C.src.col=el.value;C.src.ids=null}else return;applySource();renderCS()});
+$('#overlay').addEventListener('keydown',e=>{if(e.target.id==='cs-in'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit(e.target.value)}});
+
+/* ---------- results: created drafts ---------- */
+const dTpl=()=>TEMPLATES.find(t=>t.id===D.tplId);
+const dOpts=(i,w,still)=>({type:D.type,ratio:D.ratio,v:D.v[i],headline:D.name,ctaText:D.cta.text,w,...itOpts(D,dTpl(),D.items[i]),...(still?{fx:null}:{})});
+function showResults(){C=null;setHash('drafts');const T=dTpl(),n=D.items.length,f=FEEDS[D.feed],ban=D.type==='banner',R=recOf(D),pc=perCount(D),gen=D.items.filter(x=>itR(D,x).id!=='none'),gw=gen.length&&gen.every(x=>itR(D,x).kind===itR(D,gen[0]).kind)?mediaWord(itR(D,gen[0]),gen.length):'images and videos';
+ $('#overlay').innerHTML=`<div class="full"><div class="fbar"><button class="x" id="rs-x" aria-label="Close">${ico('x')}</button><div class="ttl">${esc(D.name)} <span>/ ${plural(n,D.type)}</span> <span class="chip draft">Draft</span></div>
+  <button class="btn" id="rs-new">Create another</button><button class="btn pri" id="rs-open">Open in ${ban?'Banner':'Story Bar'}</button></div>
+ <div class="res"><div class="rmeta"><span>Template <b>${esc(T.name)}</b></span><span>Source <b>${D.rkey?'Asset Library':D.feed==='none'?'None':f.name}</b></span><span>Ratio <b>${D.ratio.replace('/',':')}</b></span><span>CTA <b>${esc(ctaLabel(D.cta,T))}</b></span><span>Audience <b>${esc(D.audience)}</b></span><span>Schedule <b>${esc(D.schedule)}</b></span><span>AI media <b>${R.id==='none'?'None':R.label+', '+R.tool+(pc?', '+pc+' with their own prompt':'')+(D.brand?', Brand Kit prompt on':'')}</b></span>${fitOf(D,T)?`<span>Fit <b>${FITS[fitOf(D,T)][0]}</b></span>`:''}${D.spent?`<span>Credits used <b>${D.spent}</b></span>`:''}</div>
+ <div class="banner-note">Created as drafts with the audience and schedule attached. Nothing is live.${gen.length?` ${gen.length} generated ${gw} were saved to Asset Library${D.feed==='none'?'':` and linked to their ${f.unit}s`}.`:''}${D.feed==='none'&&!T.auto?' This run has no feed: open each item and fill in its fields before publishing.':''}${fitCount(D,T)?` ${fitCount(D,T)} thumbnail${fitCount(D,T)===1?' was':'s were'} extended to ${D.ratio.replace('/',':')} with AI.`:''}</div>
+ <div class="rgrid ${ban?'ban':''}">${D.items.map((x,i)=>`<button class="rc" data-det="${i}">${creative(T,x,dOpts(i,0,1))}<span><b>${esc(x.title||x.name)}</b><span class="note">${ban?'Banner':'Story'} ${i+1} of ${n}${itR(D,x).kind==='Video'?' · video':''}${D.per&&D.per[x.id]?' · own prompt':''}${isMan(x)?(n=>n?` · ${n} field${n>1?'s':''} to fill`:' · all fields filled')(emptyCount(T,x)):''}</span></span></button>`).join('')}</div></div></div>`}
+function detail(i){const T=dTpl(),x=D.items[i],n=D.items.length,ban=D.type==='banner',bgL=lay(T,'bg')||{},R=itR(D,x),ibg=itBg(D,x),own=!!(D.per&&D.per[x.id]);
+ const rows=x.parts?x.parts.map((p,k)=>['product '+(k+1),p.title+' · '+money(p.sale||p.price)+' · guid '+p.id]):D.feed==='clothes'?[['guid',x.id],['title',x.title],['price',money(x.price)],['sale_price',x.sale?money(x.sale):'empty, slot hidden'],['link',x.link],['availability',x.avail]]
+  :D.feed==='none'?[['item',x.title],['source','Prompt only, no feed']]
+  :D.feed==='casino'?[['game_id',x.id],['name',x.name],['provider',x.provider],['category',x.cat],['jackpot_amount',x.jack?'$'+x.jack.toLocaleString('en-US'):'empty, slot hidden'],['deep_link',x.link]]
+  :[['event_id',x.id],['event_name',x.name],['competition',x.comp],['start_time',x.start],['odds_decimal',x.odds.map(o=>o.toFixed(2)).join(' / ')],['is_boosted',x.boost.some(Boolean)?'yes':'no']];
+ D.cur=i;openModal(`<div class="det"><div id="det-cr" style="width:${ban?'420px':'250px'};max-width:100%">${creative(T,x,dOpts(i))}</div><div>
+  <h2>${esc(x.title||x.name)}</h2><p class="note">${ban?'Banner':'Story'} ${i+1} of ${n} · Draft</p>
+  ${isMan(x)?`<div class="sec" style="margin-top:14px">Fields to fill in <span class="chip int" id="mf-n">${emptyCount(T,x)} empty</span></div><div class="mform">${manualTokens(T,x).map(t=>`<label><span>${t.label}</span>${t.img?`<select data-mf="${t.key}"><option value="">Choose from Asset Library</option>${libAssets(T.feed).map(p=>`<option value="${p.id}" ${(x.vals||{})[t.key]===p.id?'selected':''}>${esc(p.title||p.name)}</option>`).join('')}</select>`:`<input type="text" data-mf="${t.key}" value="${esc((x.vals||{})[t.key]||'')}" placeholder="Empty">`}</label>`).join('')}</div>`
+  :`<div class="sec" style="margin-top:14px">From ${FEEDS[D.feed].name}</div><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`}
+  <div class="sec">CTA</div><p style="font-size:13px;margin-bottom:14px;overflow-wrap:anywhere">${T.kind==='bet'?'Odds buttons open':T.group?'Each tag opens its own product, for example':'Button "'+esc(D.cta.text||T.ctaText)+'" opens'} <b>${esc(ctaUrl(D.cta,D.feed,x))}</b> <span class="chip ${ctaKind(ctaUrl(D.cta,D.feed,x))==='Deep link'?'int':'feed'}">${ctaKind(ctaUrl(D.cta,D.feed,x))}</span></p>
+  <div class="sec">AI media</div>${R.id==='none'?'<p style="font-size:13px;margin-bottom:14px">None. The template is used as is.</p>':`<p style="font-size:13px"><b>${R.label}</b> · ${R.tool} · ${R.kind.toLowerCase()}</p>
+  <p style="font-size:13px;margin-top:4px">Source: ${srcText(T,R).toLowerCase().replace(/each (product|look|game)/,'this $1')} (${srcField(T,R)})</p>
+  <p style="font-size:13px;margin-top:4px">Prompt: ${R.tool===bgL.tool?esc(bgL.prompt||'')+' ':''}<b>${esc(ibg)}</b>${own?' <span class="chip int">Own prompt</span>':''}</p>
+  <p class="note" style="margin:6px 0 14px">${credits(R.cr)} · Brand Kit prompt ${D.brand?'applied':'not applied'} · AI label added · saved to Asset Library</p>`}
+  ${fitOf(D,T)&&itFit(D,T,x)!=='tile'?`<div class="sec">Fit</div><p style="font-size:13px;margin-bottom:8px">${fitWord(itFit(D,T,x),D.ratio)} · ${itFit(D,T,x)==='extend'?'Ratio Converter · 1 credit':'free, edges cut off'}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${itFit(D,T,x)==='extend'?`<button class="btn sm" data-refit="${i}">${ico('refresh')}Regenerate extension (1 credit)</button><button class="btn sm" data-fit="${i}:crop">Switch to Crop (free)</button>`:`<button class="btn sm" data-fit="${i}:extend">Extend with AI (1 credit)</button>`}</div>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${R.id==='none'?'':`<button class="btn sm" data-regen="${i}">${ico('refresh')}Regenerate (${credits(R.cr)})</button>`}<button class="btn sm" data-edit="1">Edit in ${ban?'Banner':'Story'} editor</button><button class="btn sm" data-rm="${i}">Remove</button>
+  <span style="flex:1"></span><button class="btn sm" data-det="${(i-1+n)%n}" aria-label="Previous">‹</button><button class="btn sm" data-det="${(i+1)%n}" aria-label="Next">›</button></div></div></div>`)}
+const mfSet=e=>{const el=e.target;if(!D||!el.dataset||!el.dataset.mf||!$('.res'))return;const x=D.items[D.cur],T=dTpl();x.vals=x.vals||{};x.vals[el.dataset.mf]=el.value.trim();
+ $('#det-cr').innerHTML=creative(T,x,dOpts(D.cur));const n=emptyCount(T,x);$('#mf-n').textContent=n?n+' empty':'All filled';
+ const card=$$('.rgrid .rc')[D.cur];if(card){const s=$('.note',card);if(s)s.textContent=s.textContent.replace(/· (\d+ fields? to fill|all fields filled)/,n?`· ${n} field${n>1?'s':''} to fill`:'· all fields filled');const cr=$('.crw',card);if(cr)cr.outerHTML=creative(T,x,dOpts(D.cur,0,1))}};
+document.addEventListener('input',mfSet);document.addEventListener('change',mfSet);
+document.addEventListener('click',e=>{if(!D||!$('.res'))return;const b=e.target.closest('button');if(!b)return;
+ if(b.id==='rs-x'){$('#overlay').innerHTML='';return renderLibrary()}
+ if(b.id==='rs-new')return openCS();
+ if(b.id==='rs-open')return toast('In the product this opens the draft group in '+(D.type==='banner'?'Banner':'Story Bar')+'.');
+ if(b.dataset.det)return detail(+b.dataset.det);
+ if(b.dataset.regen){const i=+b.dataset.regen;D.v[i]++;D.spent+=itR(D,D.items[i]).cr;showResults();return detail(i)}
+ if(b.dataset.edit)return toast('In the product this opens the item in the editor.');
+ if(b.dataset.refit){D.spent+=1;showResults();detail(+b.dataset.refit);return toast('Extension regenerated. 1 credit used.')}
+ if(b.dataset.fit){const [i,m]=b.dataset.fit.split(':');D.fits=D.fits||{};D.fits[D.items[+i].id]=m;if(m==='extend')D.spent+=1;showResults();return detail(+i)}
+ if(b.dataset.rm){const i=+b.dataset.rm;if(D.items.length<2)return toast('A group needs at least one item.');D.items.splice(i,1);D.v.splice(i,1);closeModal();showResults()}});
+
+$$('svg[data-i]').forEach(s=>{s.outerHTML=ico(s.dataset.i)});
+(function(){const h=location.hash.slice(1);if(h==='templates')S.tab='templates';renderLibrary();if(h==='content-studio')openCS()})();
+
+</script>
+</body>
+</html>
